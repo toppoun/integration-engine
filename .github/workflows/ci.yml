@@ -1,0 +1,46 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Rust checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  postgres:
+    name: PostgreSQL integration and process tests (Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IE_TEST_POSTGRES_BIN: /usr/lib/postgresql/18/bin
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - name: Install PostgreSQL 18 binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-18
+          "$IE_TEST_POSTGRES_BIN/postgres" --version
+      - run: docker compose --env-file .env.example config --quiet
+      - run: cargo clippy --locked --all-targets --features postgres-tests -- -D warnings
+      - run: cargo test --locked --features postgres-tests --test postgres
