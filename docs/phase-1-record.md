@@ -1,6 +1,6 @@
 # Phase 1 の開発記録と macOS 実機検証
 
-2026-12-03 時点で、Phase 1-R3 は独立レビューのコード面の承認条件を満たしています。引き継ぎブランチは `phase-1/foundation` です。完了承認には macOS・Linux の結合試験と、Docker Engine での公開範囲の確認が残っています。
+2026-12-04 時点で、Phase 1-R3 は独立レビューのコード面の承認条件を満たし、GitHub Actions の全ジョブ、主要コードの理解確認、macOS・Docker の手動実機検証が完了しています。引き継ぎブランチは `phase-1/foundation` です。最終承認・マージは保留中です。未実施の試験とその扱いは「未検証事項と残存リスク」を参照してください。
 
 ## 実装とレビュー対応
 
@@ -21,12 +21,46 @@
 | Windows の HTTP・終了処理 | 起動前から stderr が満杯でも、TCP 接続後の Health は約 1.66 ms、Ready は約 1.80 ms で `200`。DB 応答停止時の Ready は約 2.012 秒で `503`、DB 再起動後は `200`。Ctrl+C は通常時約 42 ms で `0`、stderr 満杯時約 10.028 秒で `1`。 |
 | Windows の試験クラスタ回収 | 正常停止、起動失敗、postmaster の強制終了、古い PID ファイルを使った停止・Drop を確認。割り当て拒否を注入した一時プローブでは、停止中の子が実行される前に回収された。レビューで起動したプロセス、データディレクトリ、ソケットの残留なし。 |
 | 静的検証 | `cargo fmt --all --check`、既定および全 feature の Clippy、`actionlint`、`docker compose --env-file .env.example config --quiet` が通過。 |
-| Ubuntu WSL | R2 で `SIGCHLD` が既定の場合の未回収子と、明示的に無視した場合の自動回収を確認。Linux 版 IE と PostgreSQL の結合試験は未実施。 |
+| Ubuntu WSL | R2 で `SIGCHLD` が既定の場合の未回収子と、明示的に無視した場合の自動回収を確認。R3 実装者報告では全 feature の試験 34 件成功。独立重点レビューでは WSL の全回帰を再実行していない。 |
+| GitHub Actions | 2026-12-04 に [CI run 47104316853](https://github.com/toppoun/integration-engine/actions/runs/47104316853) の全 4 ジョブ成功を確認。Ubuntu・macOS・Windows の fmt、Clippy、通常試験と、Ubuntu の PostgreSQL 結合・プロセス試験、Compose 静的検証が成功。対象コミットは `0ee5dae3fc4c0d4c8eeeea12b71f7f87ada936be`。 |
+
+## 2026-12-04 macOS・Docker 実機検証結果
+
+利用者が MacBook Air で実施した手動検証のターミナル出力に基づく記録です。検証開始時の作業ツリーは clean で、HEAD は CI 成功コミットと一致していました。下記の実機検証は専用 Compose プロジェクト・名前付き Volume・一時ディレクトリ・検証専用資格情報を使用し、開発用 `.env` と既存 DB から分離しました。既存の検証手順を手動で段階実行する形に調整し、Volume の永続化試験を追加しています。
+
+| 環境 | 値 |
+| --- | --- |
+| ブランチ | `phase-1/foundation` |
+| 検証コミット | `0ee5dae3fc4c0d4c8eeeea12b71f7f87ada936be` |
+| macOS | 26.6.2 (25G83)、arm64 |
+| Rust | 1.100.1、aarch64-apple-darwin |
+| Docker | Desktop 4.101.0、Engine 29.10.1、context `desktop-linux`、linux/arm64 |
+| Docker Compose | v5.8.1 |
+| PostgreSQL イメージ | `postgres:18.7` |
+| 検証ポート | DB `127.0.0.1:15432`、HTTP `127.0.0.1:18080` |
+
+| 項目 | 実測結果 | 判定 |
+| --- | --- | --- |
+| macOS 開発環境 | Xcode Command Line Tools、指定 Rust toolchain を確認 | 合格 |
+| CI 成功コミットとの一致 | HEAD 一致、作業ツリー clean | 合格 |
+| Docker Engine | 28.0.0 以上、CLI・Compose が利用可能 | 合格 |
+| PostgreSQL 起動 | コンテナ `healthy` | 合格 |
+| `doctor` | `Configuration valid. PostgreSQL is reachable.`、終了コード 0 | 合格 |
+| HTTP 正常応答 | `/health` 200 `{"status":"ok"}`、`/ready` 200 `{"status":"ready"}` | 合格 |
+| DB 停止 | `/health` 200、`/ready` 503 `{"status":"not_ready"}`、IE の稼働継続 | 合格 |
+| DB 復旧 | IE を再起動せず `/health`・`/ready` とも 200 | 合格 |
+| 正常終了 | Ctrl+C と SIGTERM の双方で終了コード 0、終了後 HTTP 接続不可。SIGTERM では `shutdown complete` の出力も確認 | 合格 |
+| Volume 永続化 | `persistence_probe` に保存した値 12345 が `compose down`・`up` 後も保持され、再作成後の `doctor` も 0 | 合格 |
+| ポート公開範囲（Mac 内） | Compose の公開先と `lsof` の待受先が `127.0.0.1:15432`。Mac 自身からループバックへの TCP 接続成功、LAN 側 IP への接続拒否 | 合格 |
+| 後片付け | 専用コンテナ・Volume・ネットワークを削除。ラベルで残留なし、両検証ポートの待受なし、一時ディレクトリ削除、Git 作業ツリー変更なし | 合格 |
+
+今回の手動検証は 12 項目すべて合格し、この範囲で新規不具合は検出されませんでした。主要な Rust 本体、Compose、代表的なテストと CI のコード理解も完了しています（テスト補助コードの全行精読は対象外）。この結果は macOS の全結合試験や終了期限超過の実測を代替したものではありません。
 
 ## 未検証事項と残存リスク
 
-- macOS と Linux で、Rust の全回帰試験、PostgreSQL 18 の停止・復旧、SIGINT・SIGTERM と終了期限の実機結果が必要です。CI 設定には Ubuntu・macOS・Windows の基本試験と Ubuntu の DB 結合試験があり、この作業ツリーに対する GitHub Actions の実行結果は未確認です。
-- Compose は静的検証済みです。Docker Engine 28.0.0 以上でのコンテナ起動、実際のポート公開、外部端末からの到達可否は未検証です。 [Docker のポート公開仕様](https://docs.docker.com/engine/network/port-publishing/#publishing-ports)
+- macOS ネイティブの PostgreSQL を使用する全結合・プロセス回帰試験は未実施です。macOS 上の通常 CI と今回の Docker を使用した起動・DB 停止復旧・正常終了試験は成功していますが、macOS 固有のプール枯渇、クエリ応答停止、stderr 詰まり、10 秒の終了期限超過、試験クラスタ回収等の全回帰は確認していません。
+- Docker Engine 29.10.1 で Compose の起動・停止・再作成、Volume 永続化、Mac 内からのループバック限定待受を確認しました。同一 LAN の別端末からの到達可否は未検証です。 [Docker のポート公開仕様](https://docs.docker.com/engine/network/port-publishing/#publishing-ports)
+- 上記 2 項目は、既存の Windows・Ubuntu の検証と今回の実機結果を踏まえ、省略して完了承認することを提案します。ただし省略・最終承認は未確定です。
 - Windows で試験ランナーが子プロセス生成直後かつ Job Object 割り当て前に強制終了すると、一時プロセスが停止状態のまま残る余地があります。割り当て後は Job Object が回収を担います。 [試験開始と後片付け](../tests/postgres/cluster.rs) · [Windows Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
 - Compose の認証情報はローカル開発向けです。実資格情報の管理方式と TLS は、運用向け配備を扱う段階の課題です。
 
