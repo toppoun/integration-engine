@@ -1,6 +1,23 @@
 # Phase 1 の開発記録と macOS 実機検証
 
-2026-12-04 時点で、Phase 1-R3 は独立レビューのコード面の承認条件を満たし、GitHub Actions の全ジョブ、主要コードの理解確認、macOS・Docker の手動実機検証が完了しています。引き継ぎブランチは `phase-1/foundation` です。最終承認・マージは保留中です。未実施の試験とその扱いは「未検証事項と残存リスク」を参照してください。
+## 現在の完了承認と Git の状態
+
+**Completed**。ユーザーは Phase 1 の完了を承認済み。2026-12-04 に PR #1 が GitHub の `main` にマージされた。対象のマージコミットは `6fe792a`、macOS・Docker の検証記録を追加したコミットは `3ec8fce`、CI と macOS 手動検証の対象コミットは `0ee5dae`。 [PR #1](https://github.com/toppoun/integration-engine/pull/1) · [検証記録の追加](https://github.com/toppoun/integration-engine/commit/3ec8fcefb4b381fde2e2788c78d0abc46220a20a)
+
+2026-12-04、ユーザーは次の2項目を今回の Phase 1 の完了判定から除外することを含めて、Phase 1 の完了を承認した。[Notion の設計判断記録「Phase 1 実装・検証状況」](https://app.notion.com/p/42b859347e84812fadafd9d80a36a475)
+
+| 除外承認の対象 | 検証結果 |
+| --- | --- |
+| macOS ネイティブ PostgreSQL の全結合・プロセス回帰試験 | NOT RUN |
+| 同一 LAN の別端末からの到達確認 | NOT RUN |
+
+除外承認は今回の Phase 1 の完了判定に限る。後続 Phase で同種の試験が必要な場合は、その Phase の検証条件と承認に従う。
+
+## 記録の経緯
+
+2026-12-03 の初版では、独立レビューのコード面の承認条件を満たし、macOS・Linux の結合試験と Docker の公開範囲の確認が残っていた。
+
+2026-12-04 の引き継ぎ時、Phase 1-R3 は独立レビューのコード面の承認条件を満たし、GitHub Actions の全ジョブ、主要コードの理解確認、macOS・Docker の手動実機検証が完了していた。引き継ぎブランチは `phase-1/foundation` で、この時点では最終承認とマージを待っていた。
 
 ## 実装とレビュー対応
 
@@ -60,7 +77,7 @@
 
 - macOS ネイティブの PostgreSQL を使用する全結合・プロセス回帰試験は未実施です。macOS 上の通常 CI と今回の Docker を使用した起動・DB 停止復旧・正常終了試験は成功していますが、macOS 固有のプール枯渇、クエリ応答停止、stderr 詰まり、10 秒の終了期限超過、試験クラスタ回収等の全回帰は確認していません。
 - Docker Engine 29.10.1 で Compose の起動・停止・再作成、Volume 永続化、Mac 内からのループバック限定待受を確認しました。同一 LAN の別端末からの到達可否は未検証です。 [Docker のポート公開仕様](https://docs.docker.com/engine/network/port-publishing/#publishing-ports)
-- 上記 2 項目は、既存の Windows・Ubuntu の検証と今回の実機結果を踏まえ、省略して完了承認することを提案します。ただし省略・最終承認は未確定です。
+- 引き継ぎ時点では、既存の Windows・Ubuntu の検証と macOS の実機結果を踏まえ、上記 2 項目の省略が提案された。その後の除外承認は [現在の完了承認と Git の状態](#現在の完了承認と-git-の状態) に記録している。
 - Windows で試験ランナーが子プロセス生成直後かつ Job Object 割り当て前に強制終了すると、一時プロセスが停止状態のまま残る余地があります。割り当て後は Job Object が回収を担います。 [試験開始と後片付け](../tests/postgres/cluster.rs) · [Windows Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
 - Compose の認証情報はローカル開発向けです。実資格情報の管理方式と TLS は、運用向け配備を扱う段階の課題です。
 
@@ -68,11 +85,12 @@
 
 ### 1. 準備とテスト
 
-`phase-1/foundation` の共有後、macOS の一般ユーザーでリポジトリ直下から実行します。Xcode Command Line Tools、`rustup`、Homebrew で入手できる PostgreSQL 18 のバイナリを使用します。PostgreSQL のサービス起動は不要です。 [Homebrew の PostgreSQL 18 パッケージ](https://formulae.brew.sh/formula/postgresql@18)
+macOS の一般ユーザーでリポジトリ直下から実行します。検証対象のブランチ・コミットと作業ツリーの状態を最初に確認します。Xcode Command Line Tools、`rustup`、Homebrew で入手できる PostgreSQL 18 のバイナリを使用します。PostgreSQL のサービス起動は不要です。 [Homebrew の PostgreSQL 18 パッケージ](https://formulae.brew.sh/formula/postgresql@18)
 
 ```sh
 git branch --show-current
-git rev-parse --short HEAD
+git rev-parse HEAD
+git status --short
 sw_vers
 uname -m
 xcode-select -p
@@ -97,7 +115,7 @@ Command Line Tools が未導入なら `xcode-select --install`、PostgreSQL 18 �
 )
 ```
 
-記録するのは OS とアーキテクチャ、コミット、Rust・PostgreSQL のバージョン、試験件数、Ready と終了の実測時間です。結合試験では次を確認します。
+記録するのは実際の対象ブランチ・コミット、未コミット差分の有無、OS とアーキテクチャ、Rust・PostgreSQL のバージョン、試験件数、Ready と終了の実測時間です。結合試験では次を確認します。
 
 - 既定の CLI 試験で、DB が無応答のときは HTTP の bind に進む前に DB エラーになる。
 - プール枯渇とクエリ応答停止で Ready が約 2 秒で `503` を返す。起動前から stderr が満杯でも Health と Ready が応答し、DB 停止中の Health は `200`、DB 復旧後の Ready は `200` になる。
@@ -105,7 +123,7 @@ Command Line Tools が未導入なら `xcode-select --install`、PostgreSQL 18 �
 
 ### 2. ローカル Docker Engine での確認
 
-Docker Desktop を起動して、macOS 上のローカル context とサーバー側の Engine 28.0.0 以上を確認します。下記は空いているホストポート `15432` と `18080` を使い、検証専用の Compose プロジェクト、ボリューム、資格情報で実施します。競合時は `IE_VERIFY_DB_PORT`、`IE_VERIFY_HTTP_PORT` を空きポートに変更してください。 [Docker context の確認](https://docs.docker.com/reference/cli/docker/context/inspect/) · [Compose の変数展開優先順位](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
+Docker Desktop を起動して、macOS 上のローカル context とサーバー側の Engine 28.0.0 以上を確認します。下記は空いているホストポート `15432` と `18080` を使い、検証専用の Compose プロジェクト、ボリューム、資格情報で実施します。競合時は `IE_VERIFY_DB_PORT`、`IE_VERIFY_HTTP_PORT` を空きポートに変更してください。同一 LAN の別端末も使う場合は、実行前に [別端末からの LAN 到達確認](#3-別端末からの-lan-到達確認) を参照してください。 [Docker context の確認](https://docs.docker.com/reference/cli/docker/context/inspect/) · [Compose の変数展開優先順位](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
 
 ```bash
 bash <<'IE_MAC_COMPOSE_CHECK'
@@ -190,7 +208,7 @@ compose up -d --wait db
 wait_ready
 expect_http /ready 200 '{"status":"ready"}'
 if [ "${IE_VERIFY_LAN:-0}" = 1 ]; then
-  read -r -p 'LAN からの確認が終わったら Enter を押してください: ' _ </dev/tty
+  read -r -p '別端末の TCP 試行と結果の記録を終えたら Enter で再開してください: ' _ </dev/tty
 fi
 jobs -pr | grep -qx "$ie_pid"
 kill -TERM "$ie_pid"
@@ -201,4 +219,19 @@ test "$exit_code" -eq 0
 IE_MAC_COMPOSE_CHECK
 ```
 
-同じ LAN の別端末が使える場合は、実行前に `export IE_VERIFY_LAN=1` を設定します。一時停止中に、別端末から Mac の LAN 側 IP の検証用 DB ポートへ TCP 接続できないことを確かめます。別端末が使えなければ外部からの到達可否は未検証と記録します。ブロックの終了処理は検証用の Compose プロジェクトと専用ボリュームを片付けます。記録するのは Engine・Compose のバージョン、公開アドレス、HTTP 結果と終了コードです。
+ブロックの終了処理は検証用の Compose プロジェクトと専用ボリュームを片付けます。対象ブランチ・コミットと作業ツリーの状態に加え、Engine・Compose のバージョン、公開アドレス、HTTP 結果と IE の終了コードを記録します。
+
+### 3. 別端末からの LAN 到達確認
+
+同じ LAN の別端末が使える場合は、手順 2 の実行前に `export IE_VERIFY_LAN=1` を設定します。スクリプトの一時停止中に、Mac の別のターミナルで `nc -G 3 -vz 127.0.0.1 "$db_port"` を実行し、専用 DB のループバック接続が成功することを確認します。続けて指定した別端末から Mac の LAN 側アドレスと同じ DB ポートに、短いタイムアウトを指定して TCP 接続を試します。macOS の別端末では `nc -G 3 -vz "$mac_lan_ip" "$db_port"` を使えます。変数には実際の対象アドレス・ポートを指定します。
+
+試験前提として、Mac の対象 LAN アドレスとポートを照合し、試験元が同じ L2 セグメントにあり対象ホストへの経路が有効であることを確認します。既存の許可された疎通経路やネットワーク設定を使って、端末間隔離や途中のフィルターで到達確認自体が妨げられていないことを確認します。検証のために権限やポートの公開範囲を広げないでください。
+
+| 観測 | 判定 |
+| --- | --- |
+| 試験前提を確認し、指定した別端末から対象ポートに接続できなかった | PASS |
+| 指定した別端末から対象ポートへの TCP 接続が成功した | FAIL |
+| 別端末で試行できなかった | NOT RUN |
+| 試行したが経路や待受の前提を確認できず、非到達を判定できなかった | BLOCKED |
+
+LAN 到達確認は Docker・HTTP の結果と独立して記録します。試験元の端末と LAN 側アドレス、Mac の対象アドレス・ポート、前提の確認結果、接続試行の出力と判定を残します。Enter 入力は手順の再開に使います。Enter 入力やスクリプト全体の終了コードから LAN の非到達は判定できません。
