@@ -1,0 +1,13 @@
+/target/
+.env
+.env.*
+!.env.example
+.envrc
+.pgpass
+pgpass.conf
+secrets/
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
