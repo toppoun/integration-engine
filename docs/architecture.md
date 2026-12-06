@@ -20,7 +20,7 @@ IE はホスト上で単一プロセスの `ie` として実行する。Rust、T
 | [Domain](../src/domain/mod.rs) | Phase 2。接続、取得状態、Todoist の Projects・Tasks の型と不変条件 |
 | [Migration](../src/storage/migration.rs)・[Repository](../src/storage/store/mod.rs) | Phase 2。埋め込み Migration の適用と履歴確認、接続・取得状態・キャッシュの保存と参照 |
 
-API は認証不要のヘルスチェックに限る。Phase 2 の永続化層は実装済みで最終承認前であり、HTTP や CLI からの業務データ操作はない。外部サービス通信、API 認証、業務 API は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md)、永続化の契約は [Phase 2 の詳細設計](phase-2.md) を参照する。
+API は認証不要のヘルスチェックに限る。Phase 2 の永続化層は実装済みで、ユーザーの完了承認を得ている。外部サービス通信、API 認証、HTTP や CLI からの業務データ操作は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md)、永続化の契約は [Phase 2 の詳細設計](phase-2.md) を参照する。
 
 ## 認証・認可（承認済みの設計方針）
 

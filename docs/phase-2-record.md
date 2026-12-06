@@ -7,13 +7,14 @@
 | 設計承認 | 2026-12-04 に永続化の基本契約と検証・完了条件を承認。最終調整 4 件は下記の個別承認を経て 2026-12-05 に完了。[詳細設計](phase-2.md) は **Approved** |
 | 実装開始前の文書最終レビュー | R1 の M1〜M3・L1 の対応方針を 2026-12-05 に承認し、2 文書に反映。重点再レビューは完了し、設計文書は PR #3 で `main` にマージ済み。マージコミットは `f645563bc2398637edfbf637a479227445ac53be`（2026-12-05） |
 | 実装開始 | 2026-12-05 にユーザーの「Integration Engine — Phase 2 永続化層の実装開始」の指示で開始。実装者は Claude Opus。`main` の上記コミットから `phase-2/persistence` を作成 |
-| 実装・製品検証の完了 | 2026-12-05 に実装と Windows 実機での検証を実施。R1 の対応後に同日再検証し、R2 の対応後に 2026-12-06 に再検証した（いずれもエージェント環境）。2026-12-06 にユーザーが通常の PowerShell で全 feature 5 回・全結合 10 回を実行し、すべて PASS。macOS 実機は初回 FAIL、試験補助コードの修正後は実装者の結合 2 回と独立レビューの追加結合 3 回が PASS。macOS 実機検証時点の CI は、修正前のコミットで PASS、修正後の作業ツリーで NOT RUN。Ubuntu 実機は NOT RUN、Docker は BLOCKED。[製品検証](#製品検証) · [ユーザーの通常の PowerShell での検証](#ユーザーの通常の-powershell-での検証) · [環境別の検証記録](#残存する環境別検証の手順) |
+| 実装・製品検証 | 2026-12-05 に実装と Windows 実機での検証を実施。R1 の対応後に同日再検証し、R2 の対応後に 2026-12-06 に再検証した（いずれもエージェント環境）。2026-12-06 にユーザーが通常の PowerShell で全 feature 5 回・全結合 10 回を実行し、すべて PASS。macOS ネイティブは初回 FAIL、試験補助コードの修正後は実装者 2 回と独立レビュー 3 回の結合試験が PASS。CI #12 の全 4 ジョブと修正後の Docker 実機再検証は PASS。Ubuntu ネイティブは環境構築未完了のため NOT RUN。[製品検証](#製品検証) · [環境別の検証記録](#残存する環境別検証の手順) |
 | 独立レビュー | 2026-12-05 に Codex が R1 を実施（Critical 0、High 1、Medium 3、Low 3）。ユーザーが 7 件すべての対応を承認し、対応と再検証を実施した。[製品レビュー R1 の対応](#製品レビュー-r1-の対応) |
 | 独立再レビュー（R1） | Codex が実施。当初の 7 件は Resolved 3、Partially Resolved 4、Unresolved 0。追加指摘は Critical 0、High 1、Medium 3、Low 1。2026-12-05 にユーザーが追加 5 件と Windows 試験基盤の残件の対応方針を承認し（R2）、対応と再検証を実施した。[製品レビュー R2 の対応](#製品レビュー-r2-の対応) |
 | 独立再レビュー（R2） | Codex が実施。R2 の 6 項目と R1 の残件 4 項目はすべて Resolved。新規指摘は Low 1 件（R3-L01）だけで、承認済みの対応範囲で製品コードは承認可能と判定された。2026-12-06 にユーザーが R3-L01 を文書の修正だけで対応する方針を承認し、3 文書を修正した。[R2 の独立再レビューと R3-L01 の対応](#r2-の独立再レビューと-r3-l01-の対応) |
 | macOS 修正の独立レビュー | 2026-12-06 に Codex が実施（Critical 0、High 0、Medium 1、Low 3）。4 件を本記録の修正で対応した。[独立レビューによる再検証](#独立レビューによる再検証修正後) |
-| Git | 2026-12-06 にユーザーの承認に基づき、macOS での実機検証と GitHub 上でのコード理解確認のため、承認済みの実装と関連文書を `phase-2/persistence` の `02d26709b9682119a6d5e11e6b275c0a1d6f96ec` まで origin に push した。macOS の試験補助コード修正と文書更新の反映先も同ブランチ。PR 作成と `main` へのマージは未承認 |
-| ユーザーによる最終承認 | 未実施。Phase 2 は Completed ではない |
+| ユーザーによる主要コードの理解確認 | 完了。実装・検証結果とともにユーザー承認済み |
+| ユーザーによる最終承認 | 2026-12-06 に最終承認。Phase 2 は **Completed**。[レビューと完了承認](#レビューと完了承認) |
+| Git への最終反映 | 未完了。コミット・push・製品 PR 作成・`main` へのマージは別途承認待ち。[Git への最終反映](#git-への最終反映) |
 
 永続化の基本契約の承認は Notion の「Phase 2 詳細設計」に基づく。最終調整の個別承認日と R1 の対応方針の承認日は、ユーザーの「Integration Engine — Phase 2 最終設計レビュー対応 R1」の指示に基づく。[Notion の設計判断記録](https://app.notion.com/p/42b859347e84812fadafd9d80a36a475)
 
@@ -554,9 +555,10 @@ R2 の対応後の最終コードで、全 feature 試験と全結合試験を�
 | 読み取りスナップショットの整合性 | PASS（Windows・実 PostgreSQL）。一時的に `READ COMMITTED` へ変えると失敗することも確認 |
 | SQL インジェクション対策、秘密情報・入力値の漏洩防止 | PASS（Windows・実 PostgreSQL）。値はすべてバインドし、引用符・`$1`・SQL 断片を含む値が往復する。エラーと CLI 出力にパスワード・URL・保存値・入力値が含まれない。R1 で追加した `ie migrate` の失敗出力も同様。R2 で追加したエラーの文言にも文・設定値・入力値を含めない（同期レプリケーションの拒否で設定値を表示しない） |
 | Phase 1 の既存機能の回帰 | PASS（Windows）。試験の前提として `serve`・`doctor` の前に `ie migrate` を追加し、`doctor` の出力に履歴確認の行を追加。合格条件と Ready の意味は不変。R1 で変更した試験基盤（プロキシ、Job Object）の上でも Phase 1 の試験はすべて成功。R2 で変更したプロキシ・クラスタの上でも、PowerShell ツールからの 10 回ですべて成功（Ctrl+C の停止は通常時 28.7〜181.8 ms で `0`、stderr 満杯時 10.010〜10.062 秒で `1`）。Bash ツールからの 4 回は停止試験 2 件が FAIL で、Ctrl+C を無視する設定の継承による（[R2 の対応中に検出した問題](#r2-の対応中に検出した問題)）。ユーザーの通常の PowerShell からの 15 回もすべて成功（通常時 28.2586〜59.3185 ms で `0`、stderr 満杯時 10.0126589〜10.0237631 秒で `1`） |
-| fmt、Clippy、Windows・macOS・Ubuntu の通常 CI、Ubuntu の実 PostgreSQL 結合 CI | fmt・Clippy は Windows と macOS のローカルで PASS。CI は macOS の試験補助コード修正前のコミットで全 4 ジョブ PASS、修正後の作業ツリーでは実機検証時点で NOT RUN。[CI の検証結果](#ci-の検証結果) |
+| fmt、Clippy、Windows・macOS・Ubuntu の通常 CI、Ubuntu の実 PostgreSQL 結合 CI | fmt・Clippy は Windows と macOS のローカルで PASS。CI は macOS の試験補助コード修正前の #11 と修正後の #12 で、それぞれ全 4 ジョブ PASS。[CI の検証結果](#ci-の検証結果) |
 | Windows 実機の全 feature、macOS の変更に応じた重点実機検証 | Windows は PASS。M-03 の修正後、全 feature 1 回と全結合試験 11 回がすべて成功（エージェント環境）。修正前は FAIL で、記録を下記に残す。R2 の対応後は PowerShell ツールから全 feature 5 回・全結合 5 回がすべて成功。Bash ツールからの全 feature 4 回は FAIL（上記の停止試験）。ユーザーの通常の PowerShell から全 feature 5 回・全結合 10 回がすべて成功（[ユーザーの通常の PowerShell での検証](#ユーザーの通常の-powershell-での検証)）。macOS は 2026-12-06 に初回 FAIL（2 件成功、71 件失敗）。試験補助コードの修正後は実装者 2 回、独立レビュー 3 回の結合試験がすべて PASS。[macOS ネイティブでの検証](#macos-ネイティブでの検証2026-12-06) |
-| Docker での Migration・永続化・再起動確認 | BLOCKED。この端末に Docker Engine がない |
+| Ubuntu ネイティブでの実 PostgreSQL 結合試験 | NOT RUN。環境構築未完了。Phase 2 の完了条件からの除外をユーザーが承認 |
+| Docker での Migration・永続化・再起動確認 | PASS。修正済み手順で全機能、IE とスクリプトの終了コード `0`、専用リソースの回収を確認。[Docker 実機検証結果](#docker-実機検証結果) |
 | OS 固有処理変更時の対象 OS での重点検証 | Windows は PASS。R1 の試験基盤の Job Object 切り替えと R2 で追加した Windows 専用の故障注入・回収試験 3 件を、エージェント環境の反復実行で確認。ユーザーの通常の PowerShell からの 15 回も PASS。macOS は試験用 PostgreSQL のロケール設定の修正後、実機の結合試験 5 回で PASS |
 
 ### Windows の結合試験の断続的な失敗
@@ -618,16 +620,17 @@ R3-L01 の対応時点で残っていた環境別の検証について、対象�
 | --- | --- | --- |
 | Windows の通常の PowerShell | PASS（2026-12-06、[ユーザーの通常の PowerShell での検証](#ユーザーの通常の-powershell-での検証)） | Windows 実機の全 feature、OS 固有処理、Ctrl+C の停止 |
 | macOS ネイティブ | 2026-12-06 に初回 FAIL（2 件成功、71 件失敗）。試験補助コードの修正後は実装者 2 回、独立レビュー 3 回がすべて PASS（各回 73 件）。[macOS ネイティブでの検証](#macos-ネイティブでの検証2026-12-06) | 変更に応じた重点実機検証 |
-| Ubuntu ネイティブ | NOT RUN | 実 PostgreSQL 結合の実機確認。CI の代わりにはしない |
-| CI | macOS 実機検証時点では、修正前のコミットで PASS、修正後の作業ツリーで NOT RUN。[CI の検証結果](#ci-の検証結果) | Windows・macOS・Ubuntu の通常 CI、Ubuntu の実 PostgreSQL 結合 CI |
-| Docker | BLOCKED（この端末に Docker Engine がない） | Migration、永続化、再起動後の動作 |
+| Ubuntu ネイティブ | NOT RUN（環境構築未完了）。Phase 2 の完了条件からの除外をユーザーが承認 | 実 PostgreSQL 結合の実機確認 |
+| CI | PASS（試験補助コード修正後の CI #12 で全 4 ジョブ成功）。[CI の検証結果](#ci-の検証結果) | Windows・macOS・Ubuntu の通常 CI、Ubuntu の実 PostgreSQL 結合 CI |
+| Docker | PASS（修正済み手順の再検証）。[Docker 実機検証結果](#docker-実機検証結果) | Migration、永続化、再起動後の動作、IE とスクリプトの終了コード、専用リソースの回収 |
 
 ### CI の検証結果
 
 | 検証対象 | 判定 | 証跡 |
 | --- | --- | --- |
 | macOS の試験補助コード修正前のコミット `02d26709b9682119a6d5e11e6b275c0a1d6f96ec` | PASS | [push で起動した GitHub Actions CI #11](https://github.com/toppoun/integration-engine/actions/runs/47642269640)。Rust checks（`macos-latest`、`ubuntu-24.04`、`windows-latest`）と PostgreSQL integration and process tests（Ubuntu）の全 4 ジョブが成功 |
-| 同コミットに macOS の試験補助コードの差分を加えた作業ツリー | NOT RUN | 実機検証時点はコミット前。修正コミットの CI は push 後の実行結果を参照 |
+| 同コミットに macOS の試験補助コードの差分を加えた作業ツリー | NOT RUN | macOS ネイティブ実機検証時点はコミット前 |
+| macOS の試験補助コード修正後のコミット `69c47264956725230aba0b4f43181a17ece02aaa` | PASS | [push で起動した GitHub Actions CI #12](https://github.com/toppoun/integration-engine/actions/runs/47652104706)。Rust checks（`macos-latest`、`ubuntu-24.04`、`windows-latest`）と PostgreSQL integration and process tests（Ubuntu）の全 4 ジョブが成功 |
 
 macOS の通常 CI は rustfmt、Clippy、通常試験を実行する。macOS の実 PostgreSQL 結合試験の結果は [macOS ネイティブでの検証](#macos-ネイティブでの検証2026-12-06) に記録する。
 
@@ -640,6 +643,7 @@ macOS の通常 CI は rustfmt、Clippy、通常試験を実行する。macOS �
 | --- | --- | --- | --- |
 | 修正前の macOS 初回検証と CI | `02d26709b9682119a6d5e11e6b275c0a1d6f96ec`（2026-12-06 に push） | なし | `ce3b49d1e368177ed1ea4dd17c0d51301c27f2ae6190ef93b944474b60fb1d02` |
 | 修正後の macOS 再検証（実装者と独立レビュー） | 同コミット | `tests/postgres/cluster.rs` の `postgres_command()` に macOS 限定の `LC_ALL=C` を追加。文書の差分は指紋の対象外 | `ef72c5f70aab68266cac78851a09f1274ab4a5b32e5b2568043238234a219c60` |
+| 修正後の CI #12 と Docker 実機検証 | `69c47264956725230aba0b4f43181a17ece02aaa` | Docker 再検証時の未コミット差分は文書のみ | `ef72c5f70aab68266cac78851a09f1274ab4a5b32e5b2568043238234a219c60` |
 
 Windows の既存検証で使った作業ツリーは `core.autocrlf=true` で、対象のうち 17 ファイルが CRLF だった。記録した指紋 `ee2a51774633141934dd131f680d4a03de028ce0a95f7fa72780bb3a3b0a1225` はその作業ツリーの値である。R3-L01 の対応時にこの値を LF と記した箇所は訂正済み。
 
@@ -759,7 +763,7 @@ command.env("LC_ALL", "C");
 - `env_clear()` と引き継ぐ変数の一覧は変更しない。ユーザーのロケールや他の環境変数を試験に持ち込まない方針を維持した。
 - 製品コード、試験の並列度、合格条件は変更していない。
 - `initdb` にも同じ環境変数が渡る。クラスタの既定ロケールは既存の `--no-locale` で C に設定される。
-- Windows・Ubuntu では `cfg` により従来どおり何も設定しない。Ubuntu への影響はなく、Ubuntu での動作は未確認（NOT RUN）である。
+- Windows・Ubuntu では `cfg` により従来どおり何も設定しない。Ubuntu ネイティブ実機での検証は環境構築未完了のため NOT RUN。
 
 #### 実装者による再検証（修正後）
 
@@ -793,15 +797,68 @@ command.env("LC_ALL", "C");
 #### 未実施・未確認
 
 - 上記の macOS の結果は Homebrew PostgreSQL 18.7 での実測である。
-- macOS 実機検証時点では修正後の CI は NOT RUN。Ubuntu ネイティブは NOT RUN、Docker の実機検証は BLOCKED。[環境別の検証記録](#残存する環境別検証の手順)
+- macOS ネイティブ実機検証時点では、修正後の CI は NOT RUN、Docker は BLOCKED。その後、CI #12 と Docker の再検証は PASS。Ubuntu ネイティブは環境構築未完了のため NOT RUN。[環境別の検証記録](#残存する環境別検証の手順)
 
 ### Docker での Migration・永続化・再起動
 
-前提: macOS の Docker Desktop、または Ubuntu の Docker Engine と Compose プラグイン。ローカルの Docker context で、サーバー側の Engine が 28.0.0 以上であること。リポジトリの直下で、Bash から実行する。検証専用の Compose プロジェクト（一時ディレクトリ名から作る）、その Volume、ランダムなパスワード、空いているホストポート `15432`・`18080`（`IE_VERIFY_DB_PORT`・`IE_VERIFY_HTTP_PORT` で変更可）を使う。開発用のプロジェクト、Volume、`.env` には触れない。最後に、このプロジェクトのコンテナ・ネットワーク・Volume だけを削除する。この手順はこの端末で実行していない。
+前提は macOS の Docker Desktop、または Ubuntu の Docker Engine と Compose プラグイン。ローカルの Docker context で、サーバー側の Engine が 28.0.0 以上であること。リポジトリの直下で、Bash から実行する。検証専用の Compose プロジェクト（一時ディレクトリ名から作る）、その Volume、ランダムなパスワード、空いているホストポート `15432`・`18080`（`IE_VERIFY_DB_PORT`・`IE_VERIFY_HTTP_PORT` で変更可）を使う。開発用のプロジェクト、Volume、`.env` には触れない。最後に、このプロジェクトのコンテナ・ネットワーク・Volume だけを削除する。
 
 ```bash
 bash <<'IE_PHASE2_COMPOSE_CHECK'
 set -euo pipefail
+work=''
+project=''
+compose_started=0
+ie_pid=''
+checks_complete=0
+
+compose() {
+  docker --context "$context" compose -p "$project" \
+    --env-file "$root/.env.example" -f "$root/compose.yaml" "$@"
+}
+check_no_project_resources() {
+  local remaining label="label=com.docker.compose.project=$project"
+  remaining="$(
+    docker --context "$context" ps -aq --filter "$label" &&
+    docker --context "$context" volume ls -q --filter "$label" &&
+    docker --context "$context" network ls -q --filter "$label"
+  )" || return 1
+  if [ -n "$remaining" ]; then
+    printf '専用プロジェクト %s のリソースが残っています\n%s\n' "$project" "$remaining" >&2
+    return 1
+  fi
+}
+cleanup() {
+  local status=$? cleanup_failed=0
+  if [ -n "$ie_pid" ]; then
+    if jobs -pr | grep -qx "$ie_pid"; then
+      if ! kill -TERM "$ie_pid" || ! wait "$ie_pid"; then cleanup_failed=1; fi
+    elif jobs -ps | grep -qx "$ie_pid"; then
+      cleanup_failed=1
+    fi
+  fi
+  if [ "$compose_started" -eq 1 ]; then
+    if ! compose down --volumes; then cleanup_failed=1; fi
+    if ! check_no_project_resources; then cleanup_failed=1; fi
+  fi
+  if [ -n "$work" ] && ! rmdir "$work"; then cleanup_failed=1; fi
+  if [ "$cleanup_failed" -ne 0 ]; then
+    echo '検証用リソースの回収に失敗しました' >&2
+    if [ "$status" -eq 0 ]; then status=1; fi
+  fi
+  if [ "$status" -eq 0 ]; then
+    if [ "$checks_complete" -eq 1 ]; then
+      echo '専用コンテナ・Volume・Network・一時ディレクトリの回収を確認'
+      echo 'Docker の Migration・永続化・再起動の確認: 完了'
+    else
+      echo '全項目を確認する前に検証が終了しました' >&2
+      status=1
+    fi
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+
 root="$(pwd -P)"
 context="$(docker context show)"
 case "$(docker context inspect --format '{{.Endpoints.docker.Host}}' "$context")" in
@@ -823,24 +880,11 @@ for port in "$POSTGRES_PORT" "$http_port"; do
 done
 cargo build --locked --bin ie --target-dir "$root/target"
 export POSTGRES_USER=ie_phase2_check POSTGRES_DB=ie_phase2_check
-export POSTGRES_PASSWORD="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+POSTGRES_PASSWORD="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
+export POSTGRES_PASSWORD
 work="$(mktemp -d /tmp/ie-phase2-docker.XXXXXX)"
 project="$(basename "$work" | tr '[:upper:].' '[:lower:]-')"
-ie_pid=''
-
-compose() {
-  docker --context "$context" compose -p "$project" \
-    --env-file "$root/.env.example" -f "$root/compose.yaml" "$@"
-}
-cleanup() {
-  if [ -n "$ie_pid" ] && jobs -pr | grep -qx "$ie_pid"; then
-    kill -TERM "$ie_pid"
-    wait "$ie_pid" || true
-  fi
-  compose down --volumes
-  rmdir "$work"
-}
-trap cleanup EXIT
+printf 'Docker 検証専用プロジェクト %s\n' "$project"
 
 db_url="postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB?sslmode=disable"
 base_url="http://127.0.0.1:$http_port"
@@ -858,7 +902,8 @@ expect_ie() {
   test "$output" = "$expected"
 }
 psql_db() {
-  compose exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "$1"
+  compose exec -T --interactive=false db \
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "$1" </dev/null
 }
 history_rows() {
   psql_db "SELECT version || ':' || success || ':' || encode(checksum, 'hex') FROM _sqlx_migrations ORDER BY version"
@@ -884,11 +929,14 @@ up_to_date='Database migrations are up to date.'
 doctor_ok=$'Configuration valid. PostgreSQL is reachable.\nDatabase migrations are up to date.'
 
 compose config --quiet
+check_no_project_resources
+compose_started=1
 compose up -d --wait db
 published="$(compose port db 5432)"
 printf 'DB の公開先 %s\n' "$published"
 test "$published" = "127.0.0.1:$POSTGRES_PORT"
-test -z "$(psql_db 'SHOW synchronous_standby_names')"
+standby_names="$(psql_db 'SHOW synchronous_standby_names')"
+test -z "$standby_names"
 
 # Migration: the first run applies 1-3, the second changes nothing.
 expect_ie $'Applied migration 1.\nApplied migration 2.\nApplied migration 3.\nDatabase migrations are up to date.' migrate
@@ -896,14 +944,17 @@ expect_ie "$up_to_date" migrate
 expect_ie "$doctor_ok" doctor
 history="$(history_rows)"
 printf '%s\n' "$history"
-test "$(printf '%s\n' "$history" | grep -c ':t:')" -eq 3
+test "$(printf '%s\n' "$history" | grep -c ':true:')" -eq 3
 psql_db "INSERT INTO connections VALUES ('01900000-0000-7000-8000-000000000001', 'todoist', 'docker-persistence-check', now(), now())"
 rows="$(connection_rows)"
 printf '%s\n' "$rows"
 
 check_persisted() {
-  test "$(history_rows)" = "$history"
-  test "$(connection_rows)" = "$rows"
+  local current_history current_rows
+  current_history="$(history_rows)"
+  current_rows="$(connection_rows)"
+  test "$current_history" = "$history"
+  test "$current_rows" = "$rows"
   expect_ie "$up_to_date" migrate
   expect_ie "$doctor_ok" doctor
 }
@@ -935,11 +986,11 @@ ie_pid=''
 printf 'IE の終了コード %s\n' "$exit_code"
 test "$exit_code" -eq 0
 check_persisted
-echo 'Docker の Migration・永続化・再起動の確認: 完了'
+checks_complete=1
 IE_PHASE2_COMPOSE_CHECK
 ```
 
-期待結果は、最後に「完了」の行が出て、ブロックの終了コードが `0` であること。
+期待結果は、全機能確認と回収確認の後に「完了」の行が出て、ブロックの終了コードが `0` であること。終了コードはブロック実行直後に `printf 'Docker 検証スクリプトの終了コード %s\n' "$?"` で記録する。
 
 - 同期スタンバイの設定は空である。
 - 1 回目の `migrate` は 1〜3 を適用し、2 回目以降は何も適用しない。
@@ -947,11 +998,26 @@ IE_PHASE2_COMPOSE_CHECK
 - 履歴 3 行（すべて成功）と試験用の接続 1 行が、DB の停止・再開とコンテナの再作成の後も変わらない。
 - `serve` の Ready が DB の停止で `503`、再開で `200` になり、`SIGTERM` で `0` で終わる。
 
-途中で失敗した場合も、終了処理で検証用のプロジェクトと Volume を削除する。記録するのは、Engine・Compose のバージョン、プロジェクト名、公開アドレス、`migrate`・`doctor`・HTTP の出力、IE の終了コードである。
+途中で終了した場合も、起動を試みた専用プロジェクトを終了処理で片付ける。Compose のプロジェクトラベルでコンテナ・Volume・Network の残存を確認し、一時ディレクトリも回収する。全機能確認に達しなかった場合や、回収・残存確認に失敗した場合は、ブロックが非 `0` で終了する。Engine・Compose のバージョン、プロジェクト名、公開アドレス、`migrate`・`doctor`・HTTP の出力、IE とブロックの終了コード、回収結果を記録する。
+
+### Docker 実機検証結果
+
+先行 3 回はユーザー報告。4 回目は 2026-12-06 に Codex が上記の修正済み手順を実行した。対象は `phase-2/persistence` の HEAD `69c47264956725230aba0b4f43181a17ece02aaa`。環境は macOS arm64、Docker Desktop 4.101.0、Docker Engine 29.10.1、Docker Compose v5.8.1。4 回目は macOS 26.6.2、ローカル context `desktop-linux`、PostgreSQL 18.7（linux/arm64）を使用した。[対象のコード指紋](#共通の前提)
+
+| 回 | 判定 | スクリプトの終了コード | 確認結果 |
+| --- | --- | --- | --- |
+| 初回 | FAIL | 未確認 | 検証が途中で終了した。Compose の `exec` が Bash のヒアドキュメントから標準入力を消費したと推定 |
+| 2 回目 | FAIL | `1` | Migration まで成功。SQL の連結結果の Boolean 表記 `:true:` と、手順の成功判定 `:t:` が一致せず終了 |
+| 3 回目 | 機能 PASS、全体 BLOCKED | 未確認 | 全機能検証が成功し、IE の終了コード `0`、検証完了メッセージ、専用コンテナ・Volume・Network の回収を確認。スクリプト全体の終了コードは未確認 |
+| 4 回目（修正後の再検証） | PASS | `0` | 全機能検証と IE の終了コード `0` を確認。専用コンテナ・Volume・Network・一時ディレクトリの回収確認後に完了メッセージを確認 |
+
+4 回目の専用プロジェクトは `ie-phase2-docker-ulmnhr`。DB の公開先は `127.0.0.1:15432`、HTTP の接続先は `127.0.0.1:18080`。同期スタンバイは未設定で、初回の `migrate` で 1〜3 を適用し、以降の `migrate` と `doctor` は全回成功した。履歴 3 行の成功値・チェックサムと試験用の接続 1 行が、DB の停止・再開、同じ Volume を使ったコンテナの再作成、および IE の正常停止後も一致した。`/health` は DB 稼働時と停止時に `200`、`/ready` は停止前から復旧後まで `200` → `503` → `200`。IE は `SIGTERM` で終了コード `0`。`compose down --volumes` は成功し、プロジェクトラベルでの残存照会は 3 種類とも空、一時ディレクトリも削除できた。
+
+Docker を使わない終了処理の試験でも、完了前の EOF・`exit 0`、Compose の削除失敗、残存リソースの検出・照会失敗、一時ディレクトリの削除失敗で、完了メッセージが出ず非 `0` で終了することを確認した。
 
 ## R1 後の未確認事項と残存リスク
 
-いずれも検証の除外や残存リスクの受容としては承認を得ていない。扱いはユーザー判断とする。
+R1 後に記録した未確認事項と残存リスク。Phase 2 完了時の承認内容は [レビューと完了承認](#レビューと完了承認) に記録する。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -959,7 +1025,7 @@ IE_PHASE2_COMPOSE_CHECK
 | `committed` の判定経路 | 実 PostgreSQL で自然に発生する条件は確認していない。試験用プロキシによる応答の置き換えで試験した |
 | セッションが存続したままの状態照会の失敗 | 再現できていない。実 DB では照会直後に接続を閉じる方法（照会失敗）で確認した。判定は照会の失敗の種類によらず成否不明 |
 | `idle_in_transaction_session_timeout`・`idle_session_timeout`・`transaction_timeout` | セッションに設定されることは実 DB で確認した。これらの期限で切断される動作自体は実 DB で試験していない。`transaction_timeout` は、短縮値から計算した IE 側の COMMIT の待機期限が切れる試験だけを行った |
-| `0003` の変更 | `migrations/` は未コミットで、この端末には試験の一時クラスタ以外の PostgreSQL・Docker・`.env` がない。このため `0003` は使い捨ての DB にしか適用されていないと判断し、新しい Migration を追加せず `0003` を変更した。ユーザーが別の環境で手動適用していた場合はチェックサムが一致せず、`migrate`・`serve`・`doctor` が拒否する |
+| `0003` の変更 | R1 時点の `migrations/` は未コミットで、検証端末には試験の一時クラスタ以外の PostgreSQL・Docker・`.env` がなかった。使い捨ての DB のみへの適用と判断し、新しい Migration を追加せず `0003` を変更した。旧版が別環境に適用されている場合はチェックサムが一致せず、`migrate`・`serve`・`doctor` が拒否する。最終承認時に、旧版の適用先はテスト用の一時 DB のみだったことをユーザーが確認した |
 | M-03 の再現環境 | 原因の推定は観測と公式説明に基づく。終了処理の状態の持続時間は公式資料に記載がない。通常の PowerShell、CI では未確認 |
 | CI、macOS・Ubuntu 実機、Docker | R1 時点では CI、macOS・Ubuntu 実機は NOT RUN、Docker は BLOCKED。その後の結果は [環境別の検証記録](#残存する環境別検証の手順) を参照 |
 
@@ -967,7 +1033,7 @@ IE_PHASE2_COMPOSE_CHECK
 
 ## R2 後の未確認事項と残存リスク
 
-いずれも検証の除外や残存リスクの受容としては承認を得ていない。扱いはユーザー判断とする。
+R2 後に記録した未確認事項と残存リスク。Phase 2 完了時の承認内容は [レビューと完了承認](#レビューと完了承認) に記録する。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -983,21 +1049,30 @@ IE_PHASE2_COMPOSE_CHECK
 | 実 PostgreSQL が返す `ROLLBACK` タグ | 実装者の試験は、試験用プロキシが `COMMIT` を `ROLLBACK` に置き換えた要求に PostgreSQL が答えたもの。R2 の独立再レビューで独立レビュワーが検証し、新規指摘はなかった |
 | Windows の故障注入 | 注入による失敗だけを試験した。Win32 API の自然な失敗は発生させていない。M-03 の原因のうち診断の 1 件は未確定 |
 | Ctrl+C を無視する設定の継承 | この設定を継承した環境（今回の Bash ツール）から起動した `ie serve` は Ctrl+C で停止せず、Windows の停止試験が失敗する。Phase 1 からの動作で R2 では変更していない。R2 の時点では README に未記載で、開発・検証手順の記載も Bash ツールでの観測だけだった。R3-L01 で README と開発・検証手順に運用条件を記載した（[Windows の Ctrl+C に関する既知の制約](#windows-の-ctrlc-に関する既知の制約)）。記載は検証の除外ではなく、FAIL の記録は残す |
-| 実行環境 | 実装者の Windows 検証は Claude Code の PowerShell ツール（エージェント環境の Job の下）から実施した。通常の PowerShell は 2026-12-06 にユーザーが実施し PASS。macOS 実機は初回 FAIL、修正後の結合試験 5 回は PASS。macOS 実機検証時点の CI は、修正前のコミットで PASS、修正後の作業ツリーで NOT RUN。Ubuntu 実機は NOT RUN、Docker は BLOCKED。[環境別の検証記録](#残存する環境別検証の手順) |
-
-## 検証以外の未実施事項
-
-- PR 作成と `main` へのマージは未実施・未承認。
-- ユーザーによる主要コードの理解確認、検証の記録と合格条件の照合、最終承認は未実施。
+| 実行環境 | 実装者の Windows 検証は Claude Code の PowerShell ツール（エージェント環境の Job の下）から実施した。通常の PowerShell は 2026-12-06 にユーザーが実施し PASS。macOS ネイティブ実機は初回 FAIL、修正後の結合試験 5 回は PASS。修正後の CI #12 と Docker の再検証は PASS。Ubuntu ネイティブは環境構築未完了のため NOT RUN。[環境別の検証記録](#残存する環境別検証の手順) |
 
 ## レビューと完了承認
+
+2026-12-06 にユーザーが Phase 2 を最終承認した。Phase 2 は **Completed**。
 
 | 項目 | 状態 |
 | --- | --- |
 | Phase 2 製品の独立レビューと指摘対応・再検証 | R1（Codex、7 件）の対応と再検証を実施。R1 の独立再レビュー（Codex）の追加 5 件と残件 1 件を R2 で対応し、再検証を実施。R2 の独立再レビューで全項目が Resolved、新規指摘は R3-L01（Low）だけ。R3-L01 は承認された方針どおり文書の修正だけで対応した |
 | macOS 修正の独立レビューと指摘対応 | Codex が独立レビューと結合試験 3 回を実施。Medium 1 件、Low 3 件の指摘を本記録に反映した。[独立レビューによる再検証](#独立レビューによる再検証修正後) |
-| ユーザーによる主要コードの理解確認 | 未実施 |
-| 検証の記録と合格条件の照合 | 未実施 |
-| ユーザーによる Phase 2 の最終承認 | 未実施 |
+| 主要コードの理解・実装・検証結果 | ユーザー承認済み。主要コードの理解確認は完了。[製品検証](#製品検証) · [環境別の検証記録](#残存する環境別検証の手順) |
+| Ubuntu ネイティブ実機検証 | 環境構築未完了のため NOT RUN。Phase 2 の完了条件からの除外をユーザーが承認 |
+| 提示した残存リスク | ユーザーが受容を承認。[R1 後の記録](#r1-後の未確認事項と残存リスク) · [R2 後の記録](#r2-後の未確認事項と残存リスク) · [詳細設計の未確認事項](phase-2.md#残存する制約と未確認事項) |
+| 変更前の Migration `0003` | ユーザーが適用先はテスト用の一時 DB のみだったことを確認 |
+| 後続 Phase への課題の引き継ぎ | ユーザー承認済み。[後続 Phase への引き継ぎ](#後続-phase-への引き継ぎ) |
 
-実施後は指摘・対応と再検証、ユーザーの理解確認、検証除外・残存リスクの受容判断があればその承認、最終承認、Git 上の反映を個別に記録する。
+## 後続 Phase への引き継ぎ
+
+- Phase 4 の Provider 設計では、Todoist の Projects・Tasks の実応答と、属性の欠損・型・日時表現に関する未確認事項を扱う。[詳細設計の未確認事項](phase-2.md#残存する制約と未確認事項)
+- Phase 6 の Refresh 設計では、取得中断やリソース置換の COMMIT 成否不明時の復旧、取得結果の順序制御を扱う。[詳細設計の未確認事項](phase-2.md#残存する制約と未確認事項)
+- Ubuntu ネイティブ実機検証は NOT RUN として、手順とともに後続の検証へ引き継ぐ。残存リスクと検証の限界も、後続 Phase の関連する設計・検証で参照できるよう記録に残す。[ネイティブ環境の検証手順](#macosubuntu-のネイティブ環境) · [R2 後の記録](#r2-後の未確認事項と残存リスク)
+
+## Git への最終反映
+
+最終反映は未完了。対象は `phase-2/persistence` の HEAD `69c47264956725230aba0b4f43181a17ece02aaa`。2026-12-06 にユーザーの承認を受けて `02d26709b9682119a6d5e11e6b275c0a1d6f96ec` まで origin に push した後、macOS の試験補助コード修正を含む現在の HEAD で CI #12 と Docker 実機検証を行った。[CI の検証結果](#ci-の検証結果) · [対象のコード指紋](#共通の前提)
+
+Docker 実機検証結果と完了承認を反映した文書差分は作業ツリーにある。最終反映のコミット・push・製品 PR 作成・`main` へのマージは別途承認待ち。

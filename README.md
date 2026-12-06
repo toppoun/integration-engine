@@ -1,6 +1,6 @@
 # integration-engine
 
-Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。Phase 2 で DB スキーマの Migration と永続化層を追加しました（最終承認前）。
+Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。Phase 2 で DB スキーマの Migration と永続化層を追加し、ユーザーの完了承認を得ました。[Phase 2 の開発・検証記録](docs/phase-2-record.md#レビューと完了承認)
 
 ## 開発環境
 
