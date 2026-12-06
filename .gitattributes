@@ -1,0 +1,3 @@
+# SQLx checksums migration files byte for byte. Keep LF on every OS so that a history
+# written from one OS matches the files built on another.
+/migrations/*.sql text eol=lf

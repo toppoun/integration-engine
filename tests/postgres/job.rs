@@ -59,13 +59,19 @@ impl PostgresJob {
             .spawn()
     }
 
-    pub(super) fn start(&self, child: &Child) -> io::Result<()> {
+    pub(super) fn assign(&self, child: &Child) -> io::Result<()> {
         // SAFETY: Both handles are live. The only caller supplies its newly spawned,
         // suspended child. It retains the child for cleanup even if assignment fails.
         if unsafe { AssignProcessToJobObject(self.0.as_raw_handle(), child.as_raw_handle()) } == 0 {
             return Err(io::Error::last_os_error());
         }
-        // SAFETY: This is the primary thread handle of the same suspended child.
+        Ok(())
+    }
+
+    /// Lets the suspended child run. The caller resumes it only after `assign` succeeded, so
+    /// every process it starts belongs to the job.
+    pub(super) fn resume(child: &Child) -> io::Result<()> {
+        // SAFETY: This is the primary thread handle of the caller's suspended child.
         let previous = unsafe { ResumeThread(child.main_thread_handle().as_raw_handle()) };
         match previous {
             1 => Ok(()),

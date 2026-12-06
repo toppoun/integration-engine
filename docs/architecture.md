@@ -6,7 +6,7 @@ Integration Engine（IE）は、外部サービス連携を一元管理する独
 
 Dashboard は別プロジェクトとし、UI、ユーザー管理、ユーザーと IE の接続の対応関係を担う。接続管理やデータ提供は後続 Phase で実装する。[開発ロードマップ](roadmap.md)
 
-## 現行実装（Phase 1）
+## 現行実装（Phase 1・Phase 2）
 
 IE はホスト上で単一プロセスの `ie` として実行する。Rust、Tokio、Axum、SQLx、PostgreSQL が基盤である。開発用 PostgreSQL は Docker Compose で起動し、IE はホストのループバックから接続する。
 
@@ -14,11 +14,13 @@ IE はホスト上で単一プロセスの `ie` として実行する。Rust、T
 | --- | --- |
 | [main.rs](../src/main.rs)・[lib.rs](../src/lib.rs) | バイナリの起動、設定・ログ・プール・HTTP の組み立て、終了監視。ライブラリのモジュール公開 |
 | [API](../src/api/mod.rs) | Axum の `GET /health` と `GET /ready`、OS シグナルの受付、HTTP のグレースフルシャットダウン |
-| [CLI](../src/cli/mod.rs) | clap の `serve`、`doctor` とログ初期化 |
+| [CLI](../src/cli/mod.rs) | clap の `serve`、`doctor`、`migrate` とログ初期化 |
 | [Config](../src/config/mod.rs) | OS 環境変数と `.env` の読み込み、設定の検証、既定値の適用 |
 | [Storage](../src/storage/mod.rs)・[DB 接続設定](../src/storage/connection.rs) | DB 接続 URL の検証、SQLx 接続オプション、`PgPool` の生成と `SELECT 1` による疎通確認 |
+| [Domain](../src/domain/mod.rs) | Phase 2。接続、取得状態、Todoist の Projects・Tasks の型と不変条件 |
+| [Migration](../src/storage/migration.rs)・[Repository](../src/storage/store/mod.rs) | Phase 2。埋め込み Migration の適用と履歴確認、接続・取得状態・キャッシュの保存と参照 |
 
-API は認証不要のヘルスチェックに限る。業務テーブル、Migration、外部サービス通信、API 認証、業務 API は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md) を参照する。
+API は認証不要のヘルスチェックに限る。Phase 2 の永続化層は実装済みで、ユーザーの完了承認を得ている。外部サービス通信、API 認証、HTTP や CLI からの業務データ操作は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md)、永続化の契約は [Phase 2 の詳細設計](phase-2.md) を参照する。
 
 ## 認証・認可（承認済みの設計方針）
 

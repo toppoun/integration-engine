@@ -30,6 +30,28 @@ pub struct Cluster {
     postmaster: Option<Postmaster>,
     #[cfg(windows)]
     job: job::PostgresJob,
+    /// A failure the reclamation tests inject once into the fixture's own steps.
+    #[cfg(windows)]
+    fault: Option<Fault>,
+    /// A duplicate handle of a child launched while a fault was armed, so that a test can see
+    /// how the child ended after the fixture dropped it.
+    #[cfg(windows)]
+    retained_child: Option<std::os::windows::io::OwnedHandle>,
+}
+
+/// Where an injected failure occurs. Its error says "injected test fault", so it cannot be
+/// taken for a Win32 failure, which carries an OS error code.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fault {
+    /// Creating the job for the next launch fails, so no child may be spawned.
+    CreateJob,
+    /// The child is spawned suspended, but not assigned to its job.
+    BeforeAssign,
+    /// The child is assigned to its job, but its main thread is not resumed.
+    BeforeResume,
+    /// The cleanup succeeds, but reports that it could not be confirmed.
+    UnconfirmedCleanup,
 }
 
 struct Postmaster(Child);
@@ -90,6 +112,10 @@ impl Cluster {
             postmaster: None,
             #[cfg(windows)]
             job: job::PostgresJob::new().expect("could not create the private PostgreSQL job"),
+            #[cfg(windows)]
+            fault: None,
+            #[cfg(windows)]
+            retained_child: None,
         };
         cluster.initialize_data(&mut initdb);
         fs::remove_file(password_file).unwrap();
@@ -180,15 +206,61 @@ impl Cluster {
         #[cfg(unix)]
         let child = command.spawn()?;
         #[cfg(windows)]
-        let child = job::PostgresJob::spawn_suspended(command)?;
+        let child = {
+            self.replace_job()?;
+            job::PostgresJob::spawn_suspended(command)?
+        };
         self.postmaster = Some(Postmaster(child));
         #[cfg(windows)]
-        if let Err(error) = self.job.start(&self.postmaster.as_ref().unwrap().0) {
+        if let Err(error) = self.start_in_job() {
             let error = io::Error::other(format!(
                 "could not start child in the private PostgreSQL job: {error}"
             ));
             return self.finish_process(Err(error));
         }
+        Ok(())
+    }
+
+    /// Assigns the suspended child to its job, then resumes it. On failure the caller reclaims
+    /// the child through its retained handle and the job.
+    #[cfg(windows)]
+    fn start_in_job(&mut self) -> io::Result<()> {
+        use std::os::windows::io::AsHandle;
+
+        if self.fault.is_some() {
+            let child = self.postmaster.as_ref().unwrap().0.as_handle();
+            self.retained_child = Some(child.try_clone_to_owned()?);
+        }
+        self.injected(Fault::BeforeAssign)?;
+        self.job.assign(&self.postmaster.as_ref().unwrap().0)?;
+        self.injected(Fault::BeforeResume)?;
+        job::PostgresJob::resume(&self.postmaster.as_ref().unwrap().0)
+    }
+
+    /// Fails once at `at` when a test armed that fault.
+    #[cfg(windows)]
+    fn injected(&mut self, at: Fault) -> io::Result<()> {
+        if self.fault != Some(at) {
+            return Ok(());
+        }
+        self.fault = None;
+        Err(io::Error::other(format!("injected test fault: {at:?}")))
+    }
+
+    /// Gives the next child a job that was never terminated. `finish_process` ends a job with
+    /// `TerminateJobObject` when a process outlives the child, such as the console host of
+    /// `initdb`. AssignProcessToJobObject fails while a job is terminating, and this lasts
+    /// beyond the exit of its last process: assignments to such a job failed with
+    /// `ERROR_ACCESS_DENIED` up to about 100 ms later. The previous job must already be empty.
+    #[cfg(windows)]
+    fn replace_job(&mut self) -> io::Result<()> {
+        if self.job.active_processes()? != 0 {
+            return Err(io::Error::other(
+                "the previous PostgreSQL job still has active processes",
+            ));
+        }
+        self.injected(Fault::CreateJob)?;
+        self.job = job::PostgresJob::new()?;
         Ok(())
     }
 
@@ -259,7 +331,9 @@ impl Cluster {
         let mut postmaster = self.postmaster.take().unwrap();
         let reaped = postmaster.reap_or_kill();
         #[cfg(windows)]
-        let reaped = job_result.and(reaped);
+        let reaped = job_result
+            .and(reaped)
+            .and_then(|()| self.injected(Fault::UnconfirmedCleanup));
         if let Err(error) = reaped {
             self.dir.disable_cleanup(true);
             self.socket_dir.disable_cleanup(true);
@@ -501,6 +575,11 @@ fn postgres_command(program: &str) -> Command {
             command.env(key, value);
         }
     }
+    // PostgreSQL 18 on macOS exits at startup with "postmaster became multithreaded" (HINT: set
+    // LC_ALL) when the environment has no locale variable. The cleared environment must pin one;
+    // `C` keeps the test cluster independent of the user's locale.
+    #[cfg(target_os = "macos")]
+    command.env("LC_ALL", "C");
     command
 }
 
@@ -611,4 +690,151 @@ fn socket_directory_with_quote_is_rejected() {
         let error = socket_config_path(Path::new(path)).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
     }
+}
+
+/// How a child that the fixture dropped ended, read through the handle retained for the test.
+#[cfg(windows)]
+fn exit_code(child: &std::os::windows::io::OwnedHandle) -> u32 {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::{
+        Foundation::WAIT_OBJECT_0,
+        System::Threading::{GetExitCodeProcess, WaitForSingleObject},
+    };
+
+    // SAFETY: The retained process handle is live; a zero timeout only queries its state.
+    let state = unsafe { WaitForSingleObject(child.as_raw_handle(), 0) };
+    assert_eq!(state, WAIT_OBJECT_0, "the child is still running");
+    let mut code = 0;
+    // SAFETY: The process handle is live and the output pointer is valid.
+    assert_ne!(
+        unsafe { GetExitCodeProcess(child.as_raw_handle(), &mut code) },
+        0,
+        "{}",
+        io::Error::last_os_error()
+    );
+    code
+}
+
+/// A launch fails after the suspended child exists: before it is assigned to its job, or after
+/// the assignment but before its main thread resumes. The fixture ends the child through its
+/// retained handle and the job, the job is left empty, and the directories stay usable: the
+/// next launch gets a fresh job, which owns the postmaster and every process it starts.
+#[cfg(windows)]
+#[test]
+fn a_failed_launch_reclaims_its_child_and_the_next_launch_owns_its_processes() {
+    for fault in [Fault::BeforeAssign, Fault::BeforeResume] {
+        let mut cluster = Cluster::initialize(5432);
+        cluster.fault = Some(fault);
+        let error = cluster.try_start().unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("injected test fault: {fault:?}")),
+            "{error}"
+        );
+        assert!(cluster.fault.is_none());
+        assert!(cluster.postmaster.is_none());
+        let failed_job = cluster.job.observer().unwrap();
+        assert_eq!(failed_job.active_processes().unwrap(), 0, "{fault:?}");
+        // Child::kill and TerminateJobObject both end a process with exit code 1; the suspended
+        // child never ran PostgreSQL.
+        let child = cluster.retained_child.take().unwrap();
+        assert_eq!(exit_code(&child), 1, "{fault:?}");
+        assert!(
+            !cluster.dir.path().join("data/postmaster.pid").exists(),
+            "{fault:?}"
+        );
+
+        cluster.try_start().unwrap();
+        assert!(cluster.job.active_processes().unwrap() > 1, "{fault:?}");
+        assert_eq!(failed_job.active_processes().unwrap(), 0, "{fault:?}");
+        let (data_root, socket_root) = (
+            cluster.dir.path().to_owned(),
+            cluster.socket_dir.path().to_owned(),
+        );
+        cluster.stop();
+        assert_eq!(cluster.job.active_processes().unwrap(), 0);
+        drop(cluster);
+        assert!(!data_root.exists(), "{fault:?}");
+        assert!(!socket_root.exists(), "{fault:?}");
+    }
+}
+
+/// Creating the job for a launch fails: no child is spawned, PostgreSQL never runs, and a later
+/// launch starts normally.
+#[cfg(windows)]
+#[test]
+fn a_failed_job_creation_spawns_no_child() {
+    let mut cluster = Cluster::initialize(5432);
+    cluster.fault = Some(Fault::CreateJob);
+    let error = cluster.try_start().unwrap_err();
+    assert!(
+        error.to_string().contains("injected test fault: CreateJob"),
+        "{error}"
+    );
+    assert!(cluster.postmaster.is_none());
+    assert!(cluster.retained_child.is_none());
+    assert_eq!(cluster.job.active_processes().unwrap(), 0);
+    assert!(!cluster.dir.path().join("data/postmaster.pid").exists());
+    assert_eq!(
+        fs::metadata(cluster.dir.path().join("postgres.log"))
+            .unwrap()
+            .len(),
+        0
+    );
+
+    cluster.try_start().unwrap();
+    assert!(cluster.job.active_processes().unwrap() > 1);
+    let (data_root, socket_root) = (
+        cluster.dir.path().to_owned(),
+        cluster.socket_dir.path().to_owned(),
+    );
+    cluster.stop();
+    drop(cluster);
+    assert!(!data_root.exists());
+    assert!(!socket_root.exists());
+}
+
+/// The cleanup cannot be confirmed: the fixture keeps the test directories and names them. The
+/// fault follows the real cleanup, so the postmaster has in fact exited and its job is empty;
+/// the test then removes the directories it created.
+#[cfg(windows)]
+#[test]
+fn unconfirmed_cleanup_keeps_the_test_directories() {
+    use std::os::windows::io::AsHandle;
+
+    let mut cluster = Cluster::start_new();
+    let postmaster = cluster
+        .postmaster
+        .as_ref()
+        .unwrap()
+        .0
+        .as_handle()
+        .try_clone_to_owned()
+        .unwrap();
+    let job = cluster.job.observer().unwrap();
+    let (data_root, socket_root) = (
+        cluster.dir.path().to_owned(),
+        cluster.socket_dir.path().to_owned(),
+    );
+    cluster.fault = Some(Fault::UnconfirmedCleanup);
+    let message = cluster.try_stop().unwrap_err().to_string();
+    assert!(
+        message.contains(
+            "could not confirm PostgreSQL process cleanup: injected test fault: UnconfirmedCleanup"
+        ),
+        "{message}"
+    );
+    assert!(
+        message.contains(&data_root.display().to_string()),
+        "{message}"
+    );
+    drop(cluster);
+
+    assert!(data_root.exists());
+    assert!(socket_root.exists());
+    assert_eq!(exit_code(&postmaster), 0);
+    assert_eq!(job.active_processes().unwrap(), 0);
+    fs::remove_dir_all(&data_root).unwrap();
+    fs::remove_dir_all(&socket_root).unwrap();
 }

@@ -15,8 +15,10 @@ pub struct Cli {
 pub enum Command {
     /// Start the HTTP server.
     Serve,
-    /// Validate configuration and check the PostgreSQL connection.
+    /// Validate configuration, the PostgreSQL connection and the migration history.
     Doctor,
+    /// Apply pending database migrations. Run it while IE is stopped.
+    Migrate,
 }
 
 #[derive(Debug, Error)]
