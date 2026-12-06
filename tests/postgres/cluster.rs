@@ -575,6 +575,11 @@ fn postgres_command(program: &str) -> Command {
             command.env(key, value);
         }
     }
+    // PostgreSQL 18 on macOS exits at startup with "postmaster became multithreaded" (HINT: set
+    // LC_ALL) when the environment has no locale variable. The cleared environment must pin one;
+    // `C` keeps the test cluster independent of the user's locale.
+    #[cfg(target_os = "macos")]
+    command.env("LC_ALL", "C");
     command
 }
 
