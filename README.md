@@ -1,6 +1,6 @@
 # integration-engine
 
-Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。
+Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。Phase 2 で DB スキーマの Migration と永続化層を追加しました（最終承認前）。
 
 ## 開発環境
 
@@ -24,6 +24,7 @@ cp .env.example .env
 
 ```sh
 docker compose up -d --wait db
+cargo run --locked -- migrate
 cargo run --locked -- doctor
 ```
 
@@ -49,13 +50,40 @@ DB URL の指定方法や、設定時に拒否される `PG*` 環境変数は [P
 ```sh
 cargo run --locked -- --version
 cargo run --locked -- --help
+cargo run --locked -- migrate
 cargo run --locked -- doctor
 cargo run --locked -- serve
 ```
 
-ビルド済みの CLI は Windows では `target\debug\ie.exe`、macOS・Ubuntu では `target/debug/ie` です。`doctor` は設定と PostgreSQL 接続を診断し、正常時に `0`、異常時に `1` を返します。終了コードは PowerShell の `$LASTEXITCODE`、macOS・Ubuntu のシェルでは `$?` で確認できます。CLI 引数の誤りは clap の標準動作で終了コード `2` です。
+ビルド済みの CLI は Windows では `target\debug\ie.exe`、macOS・Ubuntu では `target/debug/ie` です。`doctor` は設定、PostgreSQL 接続、Migration の適用履歴を診断し、正常時に `0`、異常時に `1` を返します。終了コードは PowerShell の `$LASTEXITCODE`、macOS・Ubuntu のシェルでは `$?` で確認できます。CLI 引数の誤りは clap の標準動作で終了コード `2` です。
 
 `serve` は DB の確認後、起動ログの出力を待たずに HTTP を受け付けます。`Ctrl+C` で終了でき、macOS・Ubuntu では `SIGTERM` にも対応します。停止要求を受信してからの 10 秒が、受付停止、処理の完了、プールの終了、ログ出力を含む共通の期限です。正常終了は `0` です。期限超過時は残っている処理と接続を中断し、`1` で終了します。標準エラーに書き込めない場合、終了時の診断が出力されないことがあります。
+
+Windows では、`Ctrl+C` の通知が IE のプロセスに届く起動環境が必要です。
+
+- 通常の PowerShell からの起動を推奨します。
+- Git Bash などでは、`Ctrl+C` を無視する属性が親プロセスから継承される場合があります。
+- 通知が届かない場合、IE の正常停止処理と 10 秒の停止期限は開始されません。
+- この制約は Phase 1 から存在し、Phase 2 による回帰ではありません。
+
+試験の実行条件は [開発・検証手順](docs/development.md#windows-の停止試験の実行環境) を参照してください。
+
+## DB の Migration
+
+`migrate` は、ビルドに埋め込まれた Migration のうち未適用のものを順に適用します。IE を停止した状態で実行してください。すべて適用済みなら何も変更せず `0` で終了します。適用前に履歴全体を確認し、途中の欠損、未知のバージョン、適用後に変更されたファイル、失敗記録があれば 1 件も適用せずに `1` で終了します。同じ DB への同時実行は直列化されます。
+
+`serve` と `doctor` は Migration を適用せず、履歴を読み取り専用で確認します。未適用や不一致がある場合、`serve` は HTTP の待受前に起動を中止し、`doctor` は `1` を返します。
+
+失敗時は適用済みのバージョンを表示したうえで `1` を返し、続く Migration は適用しません。`the outcome of migration N is unknown` と表示された場合は、COMMIT の成否を確認できていません。`doctor` や DB の `_sqlx_migrations` で状態を確認してから再実行してください。自動の再試行、履歴の修復、ダウングレードは行いません。
+
+`migrate` の運用条件は次のとおりです。
+
+- 同期レプリケーションには対応しません。`migrate` は最初に `synchronous_standby_names` を確認し、空でなければ `synchronous replication is configured ... does not support it; no migration was applied` と表示して、ロックの取得や Migration の適用を行わずに `1` で終了します。設定を確認できない場合も何も適用せずに `1` で終了します。
+- `migrate` の実行中にレプリケーションの設定（`synchronous_standby_names` など）を変更・再読み込みしないでください。
+- これまでどおり IE（`serve`）を停止してから実行してください。
+- 異常終了後に無条件で再実行しないでください。表示された失敗分類と `_sqlx_migrations` を確認してから、必要な場合に明示的に再実行します。
+- `the migration session did not end cleanly` と表示され、解錠を確認できなかった場合は、管理者が `pg_stat_activity` と `pg_locks` で残っているセッションと advisory lock を確認してください。
+- 残ったバックエンドを `pg_terminate_backend` などで終了するかどうかは管理者が判断します。IE はバックエンドの自動終了・取り消しを行いません。
 
 ## HTTP の動作確認
 
@@ -83,7 +111,7 @@ curl -i http://127.0.0.1:8080/ready
 
 ## 現時点の制約
 
-HTTP の待受と Compose のポート公開はループバックに限定しています。API はヘルスチェック専用で認証不要です。DB 接続はローカル開発用で、TLS は扱いません。業務テーブル、外部サービス連携、業務 API、Dashboard、運用環境への配備は後続 Phase の範囲です。
+HTTP の待受と Compose のポート公開はループバックに限定しています。API はヘルスチェック専用で認証不要です。DB 接続はローカル開発用で、TLS は扱いません。Phase 2 の業務テーブルは CLI・HTTP から操作できません。外部サービス連携、業務 API、Dashboard、運用環境への配備は後続 Phase の範囲です。
 
 ## 開発文書
 

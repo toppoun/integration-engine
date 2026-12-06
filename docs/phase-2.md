@@ -1,6 +1,6 @@
 # Phase 2 詳細設計
 
-文書の状態は **Approved**。Inbox 属性の承認日は 2026-12-04、Due の `lang`、順序キー、Migration の安全性の承認日は 2026-12-05。最終調整 4 件の完了日と、最終設計レビュー R1（M1〜M3・L1）の対応方針承認日はともに 2026-12-05。現在は重点再レビュー待ち。製品コードは未着手で、実装開始にはユーザーの別途指示が必要である。[永続化の基本契約の承認記録](https://app.notion.com/p/42b859347e84812fadafd9d80a36a475) · [Phase 2 の開発・検証記録](phase-2-record.md)
+文書の状態は **Approved**。Inbox 属性の承認日は 2026-12-04、Due の `lang`、順序キー、Migration の安全性の承認日は 2026-12-05。最終調整 4 件の完了日と、最終設計レビュー R1（M1〜M3・L1）の対応方針承認日はともに 2026-12-05。重点再レビューは完了し、PR #3 で `main` にマージ済み。2026-12-05 のユーザー指示で実装を開始し、実装と Windows 実機での検証を実施した。同日、製品の独立レビュー R1 の 7 件の指摘（High 1、Medium 3、Low 3）と対応方針をユーザーが承認し、COMMIT の判定方法、Migration の時間制限と終了処理、履歴書き込みの検査、`labels` の NULL 要素の拒否を本書に反映した。現在は独立再レビュー待ちで、Phase 2 は未完了。[永続化の基本契約の承認記録](https://app.notion.com/p/42b859347e84812fadafd9d80a36a475) · [Phase 2 の開発・検証記録](phase-2-record.md)
 
 ## 永続化の範囲と参照整合性
 
@@ -102,7 +102,7 @@ IE が定義する日時カラムは、タイムゾーンなしを `TIMESTAMP(6)
 | `content` | `TEXT` | 不可 | `content`、文字列 | そのまま保持 |
 | `description` | `TEXT` | 不可 | `description`、文字列 | 空文字を含めそのまま保持 |
 | `priority` | `SMALLINT` | 不可 | `priority`、整数。説明上は 1（通常）〜4（緊急） | 生値を保持し、Domain と DB で 1〜4 を保証 |
-| `labels` | `TEXT[]` | 不可 | `labels`、ラベル名の文字列配列。要素も非 NULL | ラベル名を保持。ラベルなしの `[]` は空配列 |
+| `labels` | `TEXT[]` | 不可 | `labels`、ラベル名の文字列配列。要素も非 NULL | ラベル名を保持。ラベルなしの `[]` は空配列。DB は `CHECK (array_position(labels, NULL) IS NULL)` で NULL 要素を拒否する。`NULL` という文字列のラベルは通常の要素 |
 | `project_id` | `TEXT` | 不可 | `project_id`、文字列 | 所属プロジェクト ID を保持 |
 | `section_id` | `TEXT` | 可 | `section_id`、文字列または `null` | セクション ID を保持 |
 | `parent_id` | `TEXT` | 可 | `parent_id`、文字列または `null` | 親タスク ID を保持 |
@@ -195,6 +195,7 @@ PostgreSQL の CHECK は式が `TRUE` または `NULL` のとき通過する。D
 
 - SQLx Migration を使用し、SQL はリポジトリ直下の `migrations/`、適用履歴は `_sqlx_migrations` に置く。適用済みファイルは原則変更せず、後続の変更は新しい Migration で行う。
 - `ie migrate` が明示的に適用する。IE を停止した状態で実行する運用を基本とする。
+- `ie migrate` は同期レプリケーションに対応しない。専用セッションで最初に `SHOW synchronous_standby_names` を有限の期限で取得し、空の場合だけ続行する。空でない場合と取得に失敗した場合は、Migration ロックの要求、履歴テーブルの作成、ファイルの SQL のいずれよりも前に中止し、`1` で終了する。この設定は PostgreSQL の設定ファイルと再読み込みでのみ変わる（`sighup`）。実行中に変更しないことを運用条件とし、IE は実行中の変更を検出しない。`synchronous_commit` やサーバー設定の変更、同期レプリケーションの無効化、バックエンドの自動終了・取り消し、監視専用接続や分散ロックは行わない。理由は [時間制限と終了処理](#時間制限と終了処理) を参照する。[PostgreSQL 18 の synchronous_standby_names](https://www.postgresql.org/docs/18/runtime-config-replication.html#GUC-SYNCHRONOUS-STANDBY-NAMES)
 - `ie serve` と `ie doctor` は自動適用せず、読み取り専用の互換性確認を共有する。必要な Migration と履歴のバージョン集合・チェックサム・成功状態を比較し、未適用、未知のバージョン、チェックサム不一致、失敗記録、履歴テーブル欠如を検出する。非互換なら `serve` は起動を拒否する。`doctor` は正常なら終了コード `0`、不適合なら `1`。実テーブルの全構造を照合するドリフト検出は初期対象外とする。
 
 ### 適用履歴の事前検査
@@ -207,29 +208,80 @@ PostgreSQL の CHECK は式が `TRUE` または `NULL` のとき通過する。D
 
 `ie migrate` は専用の DB 接続を確立し、同じ DB セッションで次の順に実行する。
 
-1. SQLx の Migration ロックを取得する。
-2. 既存の適用履歴を全件事前検査する。
-3. 初回適用で必要な場合に履歴テーブルを準備する。
-4. 未適用の Migration をファイルごとのトランザクションで適用する。初期はトランザクションに対応する DDL を使う。
-5. 適用後の履歴を検査する。正常経路では埋め込み一覧の全件についてバージョン・チェックサム・成功状態の一致を確認する。
-6. Migration ロックを解放する。
-7. 専用の DB 接続を終了する。
+1. `synchronous_standby_names` が空であることを確認する。空でなければ、ロックを要求せずに中止する。
+2. SQLx の Migration ロックを取得する。
+3. 既存の適用履歴を全件事前検査する。
+4. 初回適用で必要な場合に履歴テーブルを準備する。
+5. 未適用の Migration をファイルごとのトランザクションで適用する。初期はトランザクションに対応する DDL を使う。各ファイルの COMMIT と `execution_time` の更新の後に、履歴がそのファイルまでの埋め込み一覧の先頭部分と完全に一致することを確認し、一致しなければ次のファイルを開始しない。
+6. 適用後の履歴を検査する。正常経路では埋め込み一覧の全件についてバージョン・チェックサム・成功状態の一致を確認する。
+7. Migration ロックを解放し、解放を確認する。
+8. 専用の DB 接続を終了する。
 
-事前検査の前に SQLx の既存のセッション advisory lock を一度だけ取得し、適用後の履歴検査まで保持する。同じロックを取る Migration 実行は直列化される。専用接続のプールへの返却を防ぐ。異常時はセッションの状態に応じて明示的に解錠し、解錠処理が失敗した場合も専用接続を終了する。PostgreSQL はセッションの終了時にそのセッションの advisory lock を解放する。`serve`・`doctor` の読み取り専用確認と通常の Repository 操作は、この Migration ロックを取得しない。[SQLx の PostgreSQL 用ロック](https://github.com/transact-rs/sqlx/blob/30f4eae0793ecaafbf6808623c84ff57e8001222/sqlx-postgres/src/migrate.rs#L186-L219) · [PostgreSQL 18 の advisory lock](https://www.postgresql.org/docs/18/explicit-locking.html#ADVISORY-LOCKS)
+事前検査の前に SQLx の既存のセッション advisory lock を一度だけ取得し、適用後の履歴検査まで保持する。同じロックを取る Migration 実行は直列化される。専用接続のプールへの返却を防ぐ。異常時はセッションの状態に応じて明示的に解錠し、解錠処理が失敗した場合も専用接続を終了する。PostgreSQL はセッションの終了時にそのセッションの advisory lock を解放する。解錠と接続終了の扱いは [時間制限と終了処理](#時間制限と終了処理) に従う。`serve`・`doctor` の読み取り専用確認と通常の Repository 操作は、この Migration ロックを取得しない。[SQLx の PostgreSQL 用ロック](https://github.com/transact-rs/sqlx/blob/30f4eae0793ecaafbf6808623c84ff57e8001222/sqlx-postgres/src/migrate.rs#L186-L219) · [PostgreSQL 18 の advisory lock](https://www.postgresql.org/docs/18/explicit-locking.html#ADVISORY-LOCKS)
+
+SQLx の Migration ロックは、SQLx 0.9.1 の `generate_lock_id` が `current_database()` の UTF-8 バイト列の CRC-32/ISO-HDLC に `0x3d32ad9e` を掛けて得る `bigint` キーの `pg_advisory_lock` である。PostgreSQL 18 の `crc32(bytea)` は同じ CRC を計算するため、IE は依存関係を追加せず SQL で同じキーを求める。`pg_locks` では、このキーの上位 32 ビットが `classid`、下位 32 ビットが `objid`、`objsubid` が `1`、モードが `ExclusiveLock` で表示される。解錠後の確認では、`locktype = 'advisory'`、現在のデータベース、自セッションの `pg_backend_pid()`、上記のキー・`objsubid`・モード・`granted` がすべて一致する行だけを Migration ロックとみなす。同じセッションの別キーの advisory lock や他セッションのロックは対象外とし、解放もしない。[SQLx 0.9.1 の generate_lock_id](https://github.com/transact-rs/sqlx/blob/30f4eae0793ecaafbf6808623c84ff57e8001222/sqlx-postgres/src/migrate.rs#L369-L374) · [PostgreSQL 18 の crc32](https://www.postgresql.org/docs/18/functions-binarystring.html) · [PostgreSQL 18 の pg_locks](https://www.postgresql.org/docs/18/view-pg-locks.html)
+
+### 時間制限と終了処理
+
+`ie migrate` の専用セッションには、接続時の起動パラメータで次の PostgreSQL 設定を与える。設定は Migration ロックの要求前から有効で、このセッションだけに適用する。Repository のプールと、データベース・ロールの設定は変更しない。値は内部定数とし、環境変数や設定項目は追加しない。[PostgreSQL 18 のクライアント接続設定](https://www.postgresql.org/docs/18/runtime-config-client.html)
+
+| PostgreSQL 設定 | 値 | PostgreSQL の動作 |
+| --- | --- | --- |
+| `lock_timeout` | 10 秒 | ロック 1 件の待機（Migration ロックを含む）を `ERROR`（SQLSTATE `55P03`）で中止する |
+| `statement_timeout` | 60 秒 | 1 文の実行（複数文のファイルでは文ごと）を `ERROR`（`57014`）で中止する。`COMMIT` の処理には及ばない |
+| `transaction_timeout` | 120 秒 | トランザクション（単一文の暗黙のトランザクションを含む）が超えたセッションを `FATAL`（`25P04`）で終了する。`COMMIT` では遅延トリガーまでを制限し、コミット記録の書き込み以降には及ばない |
+| `idle_in_transaction_session_timeout` | 30 秒 | トランザクション内でクライアントを待つセッションを `FATAL`（`25P03`）で終了する |
+| `idle_session_timeout` | 30 秒 | トランザクション外でクライアントを待つセッションを `FATAL`（`57P05`）で終了する。クライアントが去った後もロックを保持するセッションは、この時間で終わる |
+
+IE は各段階に有限の待機期限を設ける。期限は、その段階を制限する PostgreSQL の設定値に 5 秒の余裕を加えたもので、通常は PostgreSQL のエラーが先に届き、何が起きたかを判別できる。
+
+| 段階 | IE の待機期限 | 期限を決める PostgreSQL の制限 |
+| --- | --- | --- |
+| 接続の確立 | 5 秒 | なし（セッションがまだない） |
+| 同期レプリケーション設定の取得、ロック取得、履歴の読み込み・作成、`execution_time` の更新、ファイルごとと適用後の履歴検査、解錠と解錠の確認 | 各文 65 秒 | `statement_timeout` 60 秒。ロック待ちは `lock_timeout` 10 秒で先に終わる |
+| ファイルの `BEGIN` から成功履歴の検査まで | `BEGIN` から 125 秒 | `transaction_timeout` 120 秒。各文は `statement_timeout` も受ける |
+| `COMMIT` | ファイルの期限（`BEGIN` から 125 秒）と、`COMMIT` 送信から 65 秒の遅い方 | PostgreSQL 18 は `COMMIT` の処理前に `statement_timeout` を止め、コミット記録の書き込み前に `transaction_timeout` を止める。遅延トリガーまでは `transaction_timeout` を受けるが、コミット記録以降を制限する PostgreSQL の設定はない。IE の期限は IE の待機の上限であり、サーバー側の処理を止めない |
+| COMMIT 後の状態照会 | COMMIT の応答から 65 秒。期限切れは成否不明 | `statement_timeout` 60 秒 |
+| 接続の終了 | 5 秒 | なし（`Terminate` に応答はない） |
+
+R1 の本書は、`COMMIT` 文に `statement_timeout` が及ぶと記載していたが誤りである。PostgreSQL 18 の `finish_xact_command`（postgres.c）は `COMMIT` を処理する前に `statement_timeout` を無効にし、`CommitTransaction`（xact.c）は遅延トリガーの実行後、コミット記録の書き込み前に `transaction_timeout` を無効にする。コミット記録の後に続く同期スタンバイの待機には制限がなく、クライアントの切断後も続き、その間 Migration ロックは保持される。このため同期レプリケーションを使う構成では、IE が期限切れで接続を閉じても、サーバー側のセッションとロックの終了時刻を IE は保証できない。R2 ではこの構成を事前に拒否する。[PostgreSQL 18 の postgres.c](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/tcop/postgres.c) · [PostgreSQL 18 の xact.c](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/access/transam/xact.c)
+
+- PostgreSQL が `ERROR` を返した場合（ロック・文のタイムアウト、取り消しを含む）はセッションが継続する。COMMIT 前なら対象ファイルは未適用で、IE は解錠して接続を終了する。
+- `FATAL`・`PANIC`、I/O・プロトコルのエラー、IE の期限切れではセッションの状態が不明である。IE はそのセッションに何も送らず、接続を閉じる。COMMIT の送信後なら成否不明とする。
+- 解錠は SQLx の `unlock` で行う。SQLx は `pg_advisory_unlock` の真偽値を確認しないため、IE は続けて `pg_locks` でこのセッションに SQLx の Migration ロック（[ロックと接続管理](#ロックと接続管理) のキー）が残っていないことを確認し、確認できた場合だけ解錠済みとする。残っている場合（`CleanupError::StillHeld`）、確認の照会が失敗した場合（`CleanupError::Unconfirmed`）、解錠を送れない場合（`Unlock`）を区別し、いずれも解錠済みと報告せず `1` で終了する。
+- 同期レプリケーション設定の取得に失敗し、セッションの状態が不明な場合は、ロックを要求していないため解錠の報告を伴わずに接続を閉じる。
+- 明示的な解錠、IE による接続の終了、PostgreSQL によるロックの解放は別の事象である。PostgreSQL はセッションの終了時にロックを解放するが、ロック待ちなどでソケットを読まないバックエンドは、その待機が `lock_timeout` などで終わるまでクライアントの切断に気付かない。IE はサーバー側の解放の時刻を保証しない。
+- いずれの失敗でも後続ファイルを開始せず、再試行・再接続を行わない。接続はプールに戻さない。
 
 ### Migration の失敗分類
 
-| 状態 | DB への反映 | 終了コード |
+| 状態 | 主な原因 | DB への反映 | `MigrationError` | 終了コード |
+| --- | --- | --- | --- | --- |
+| 適用前の失敗 | 接続、同期レプリケーション設定の取得失敗・非対応構成、ロック取得、事前検査、履歴テーブルの作成 | 未適用 | `Connect`、`ReplicationCheck`、`SynchronousReplication`、`Lock`、`ReadHistory`、`History`、`CreateHistory` | `1` |
+| COMMIT 前の確定失敗 | ファイルの SQL のエラー、タイムアウト、`SET CONSTRAINTS ALL IMMEDIATE` で実行した遅延制約・遅延トリガーのエラー、成功履歴の書き込み検査の不一致 | 未適用 | `NotApplied`、`NotRecorded` | `1` |
+| COMMIT の明示的な拒否 | COMMIT がエラーを返す、または SQLx が成功を返した（PostgreSQL の応答タグが `ROLLBACK`）うえで、`pg_xact_status` が `aborted` | 未適用 | `CommitRejected` | `1` |
+| COMMIT 成否不明 | COMMIT 中のセッション終了・I/O エラー・期限切れ、COMMIT の成否にかかわらず状態照会の失敗・期限切れ、`committed`・`aborted` 以外の応答 | 不明 | `CommitOutcomeUnknown` | `1` |
+| 適用済み・後処理失敗 | COMMIT がエラーを返したが `pg_xact_status` が `committed`、`execution_time` の更新の失敗・0 行、ファイルごと・適用後の履歴検査の失敗・不一致、セッション終了処理の失敗 | 適用済み | `CommitAppliedWithError`、`ExecutionTime`、`ExecutionTimeNotRecorded`、`VerifyRead`、`VerifyHistory`、`Cleanup` | `1` |
+| 全処理正常 | — | 適用済み | — | `0` |
+
+COMMIT がエラーを返しても、重大度、SQLSTATE、SQLx がエラーを返したことのいずれも未反映の根拠にしない。PostgreSQL 18 はコミット記録の後に起きたエラーも `ERROR` としてクライアントに送り、続くアボートは `PANIC` でセッションを終える。同期レプリケーション待ちのバックエンドが終了された場合など、ローカルでコミット済みのまま接続が切れることもある。逆に SQLx の成功も反映済みの根拠にしない。SQLx 0.9.1 の `Transaction::commit` は `CommandComplete` であればタグを問わず成功を返し、失敗したトランザクションへの `COMMIT` に PostgreSQL が `ROLLBACK` タグで応答した場合も成功になる。
+
+IE は COMMIT の直前に同じトランザクションで `pg_current_xact_id()` を取得し、COMMIT の後は成功・失敗にかかわらず、同じセッションで `pg_xact_status` を一度だけ照会する。判定は次の表に従う。`FATAL`・`PANIC`、I/O・プロトコルのエラー、期限切れでセッションの状態が不明な場合は照会せず成否不明とする。再接続、再試行、ポーリングは行わない。`pg_current_xact_id` と `pg_xact_status` は既定で全ロールが実行でき、管理者が権限を取り消して照会が拒否された場合は成否不明とする。判定処理は Migration と Repository で共有する（`storage::commit`）。[PostgreSQL 18 のトランザクション ID 関数](https://www.postgresql.org/docs/18/functions-info.html)
+
+| SQLx の COMMIT の結果 | `pg_xact_status` | IE の判定 |
 | --- | --- | --- |
-| COMMIT 前の確定失敗 | 未適用 | `1` |
-| COMMIT の明示的な拒否 | 未適用 | `1` |
-| COMMIT 成否不明 | 不明 | `1` |
-| 適用済み・後処理失敗 | 適用済み | `1` |
-| 全処理正常 | 適用済み | `0` |
+| 成功 | `committed` | 反映済み（正常） |
+| 成功 | `aborted` | 未反映（`CommitRejected`） |
+| 成功 | `in progress`、NULL、照会の失敗・期限切れ | 成否不明 |
+| エラー | `committed` | 反映済み・エラー（`CommitAppliedWithError`） |
+| エラー | `aborted` | 未反映（`CommitRejected`） |
+| エラー | その他、照会の失敗・期限切れ | 成否不明。報告には COMMIT のエラーを用いる |
 
-`COMMIT` の送信後でも、PostgreSQL による明示的な拒否で未適用が確定した場合は確定失敗として扱う。COMMIT 前の確定失敗と同様、対象ファイルは未適用で、先行適用分を保持し、後続ファイルの適用を中止する。適用状態の判定には得られた確定情報を用いる。ロックを保持した専用セッションで履歴を再検査できる場合は、その結果も用いる。適用の成否を確定できなければ結果不明として報告する。
+COMMIT の前に、成功履歴の `INSERT` が 1 行に作用することを確認し、`SET CONSTRAINTS ALL IMMEDIATE` で待機中の遅延制約と遅延トリガーを実行してから、同じトランザクションで読み戻した履歴のチェックサムと成功状態が書き込んだ値と一致することを確認する。遅延トリガーのエラーは COMMIT 前の確定失敗となり、遅延トリガーによる履歴の改変は読み戻しで検出される。トリガーやルールで抑止・改変されていればロールバックし、DDL も残さずに中止する。SQLx と同じく `execution_time` は COMMIT 後に更新し、更新が 1 行に作用しなければ適用済み・後処理失敗とする。
 
-SQLx の PostgreSQL 用実装ではファイルの SQL と成功履歴を同じトランザクションでコミットし、その後で `execution_time` を更新する。更新でエラーが返った場合は、確定できたファイルの適用状態と後処理の失敗を報告する。SQLx のエラーが返されたことだけでロールバック済みと判断してはならない。エラー時は直ちに後続ファイルの適用を中止する。事前検査など適用前のエラーも `1` で終了する。無条件の再試行、チェックサム修復、履歴の手動改変、ダウングレードは行わない。原因と適用状態を確認したうえで明示的に再実行する。具体的な失敗分類の判定方法と SQLx API の使い方は実装時に確認する。[SQLx 0.9.1 の PostgreSQL 用適用処理](https://github.com/transact-rs/sqlx/blob/30f4eae0793ecaafbf6808623c84ff57e8001222/sqlx-postgres/src/migrate.rs#L222-L264)
+トリガーが改めて遅延させた処理は COMMIT 中に実行され得るため、COMMIT 前の検査だけでは履歴の改変を排除できない。各ファイルの COMMIT と `execution_time` の更新の後に履歴を読み、事前検査と同じ照合処理で、そのファイルまでの埋め込み一覧の先頭部分と完全に一致すること（不足・追加・成功状態とチェックサムの相違がないこと）を確認する。不一致なら `VerifyHistory` とし、そのファイルは適用済みのまま報告し、ロールバック済みとは報告せず、次のファイルを開始しない。履歴の自動修復は行わない。
+
+反映済みと確定したバージョンは適用済み一覧に含めて報告する。成否不明のバージョンは未適用として報告しない。いずれの失敗でも先行適用分を保持し、直ちに後続ファイルの適用を中止する。無条件の再試行、チェックサム修復、履歴の手動改変、ダウングレードは行わない。原因と適用状態を確認したうえで明示的に再実行する。`ie migrate` は適用したバージョンを標準出力に、終了処理の失敗と失敗分類を標準エラーに出力する。[SQLx 0.9.1 の PostgreSQL 用適用処理](https://github.com/transact-rs/sqlx/blob/30f4eae0793ecaafbf6808623c84ff57e8001222/sqlx-postgres/src/migrate.rs#L222-L264)
 
 ## Repository
 
@@ -285,9 +337,11 @@ Storage がトランザクションを管理し、Application に SQLx のトラ
 
 ## エラー処理
 
-`thiserror` で `DomainError`、`StorageError`、`MigrationError` を区別し、`anyhow` は CLI・起動処理等の最上位に限る。入力不正、保存済みデータ不正、整合性違反、DB エラーを区別する。StorageError の分類候補には `NotFound`、`AlreadyExists`、`ProviderMismatch`、`InvalidInput`、`InvalidStoredData`、`InvariantViolation`、`Database`、`CommitOutcomeUnknown` がある。公開エラーとログへの出力を制御し、SQLx の詳細や入力値・秘密情報の漏洩を防ぐ。
+`thiserror` で `DomainError`、`StorageError`、`MigrationError` を区別し、`anyhow` は CLI・起動処理等の最上位に限る。入力不正、保存済みデータ不正、整合性違反、DB エラーを区別する。Repository のエラー `StoreError` は `NotFound`、`AlreadyExists`、`ProviderMismatch`、`InvalidInput`、`InvalidStoredData`、`InvariantViolation`、`Database`、`CommitRejected`、`CommitAppliedWithError`、`CommitOutcomeUnknown` を区別する。公開エラーとログへの出力を制御し、SQLx の詳細や入力値・秘密情報の漏洩を防ぐ。
 
-Repository の書き込みでは、PostgreSQL が `COMMIT` を明示的に拒否し、未反映が確定した場合は確定失敗とする。成否を確定できない場合は `CommitOutcomeUnknown` 相当の型付きエラーを返す。どちらの場合も無条件に再試行せず、成否不明時は取得失敗状態による上書きも行わない。SQLx のエラーが返されたことだけでロールバック済みと判断してはならない。具体的な判定方法は実装時に確認する。リソース置換の結果の再確認と具体的な復旧処理は Phase 6 で設計する。`ie migrate` の終了コードと適用状態の報告は [Migration の失敗分類](#migration-の失敗分類) に従う。
+Repository の書き込みは、プールから取得した 1 本の接続でトランザクションを実行する。COMMIT の後は成否にかかわらず [Migration の失敗分類](#migration-の失敗分類) と同じ判定表で判定し、SQLx の成功かつ `committed` は正常、`aborted` は `CommitRejected`（未反映）、エラーかつ `committed` は `CommitAppliedWithError`（反映済み）、それ以外は `CommitOutcomeUnknown` とする。SQLx のエラーが返されたことだけでロールバック済みと判断してはならず、SQLx の成功だけで反映済みと判断してもならない。
+
+状態照会の待機期限は内部定数の 5 秒とし、環境変数は設けない。期限を設けるのはこの照会 1 回だけで、他の Repository の SQL に一律の期限は設けない。期限切れは `CommitOutcomeUnknown` とする。COMMIT を送る直前から判定の確定までの接続は「未確定」とし、エラー、期限切れ、呼び出し側による Future の破棄（取り消し）のいずれで手放す場合も、プールに戻さず閉じる（`WriteConnection` の `Drop`）。SQLx 0.9.1 は返却時に応答待ちの残る接続を期限なしで ping するため、未確定の接続を返すとプールの枠を占有し続け、応答が後で届けば再利用もされ得る。プールに戻すのは、PostgreSQL が状態照会に応答し、判定が確定した接続だけである。いずれの場合も再試行せず、取得失敗状態による上書きも行わない。リソース置換の結果の再確認と具体的な復旧処理は Phase 6 で設計する。`ie migrate` の終了コードと適用状態の報告は [Migration の失敗分類](#migration-の失敗分類) に従う。
 
 ## 検証と完了条件
 
@@ -325,19 +379,32 @@ fmt、Clippy、CI と上記の必要な検証を完了し、独立レビュー�
 - COMMIT の明示的な拒否を確定失敗とし、対象ファイルが未適用で、先行適用分を保持し、後続適用を中止して `1` を返すこと。
 - COMMIT の成否を確定できなければ、結果不明として報告し、後続適用を中止して `1` を返すこと。
 - どちらの場合も無条件の再試行を行わないこと。
+- COMMIT がエラーを返しても PostgreSQL がコミット済みと報告する場合は、未反映とせず適用済みとして報告すること。COMMIT 失敗後にセッションが失われた場合や状態照会が失敗した場合は、結果不明とすること。
+- 成功履歴の書き込みが抑止・改変された場合は COMMIT せず DDL も残さないこと。`execution_time` の更新が 0 行の場合は適用済み・後処理失敗とすること。
+- Migration ロックの待機、DDL のロック待ち、長時間の文、COMMIT 応答の停止のそれぞれで有限時間内に終了し、後続を開始せず `1` を返すこと。解錠を確認できない場合は解錠済みと報告せず、異常終了後に別の実行がロックを再取得できること。
+- 時間制限の設定が専用セッションだけに適用され、Repository の接続に影響しないこと。
+- `ie migrate` の実プロセスで、各失敗分類の終了コード、標準出力の適用一覧、標準エラーの分類、実 DB の履歴を確認すること。
+- `synchronous_standby_names` が空なら実行し、空でなければ（複数の記法を含む）ロックの要求・履歴テーブルの作成・ファイルの実行より前に拒否し、履歴とスキーマを変えず、設定も変えないこと。取得の失敗でも何も適用しないこと。CLI の終了コードとメッセージを確認すること。
+- 成功履歴の `INSERT` の抑止、`INSERT` 後の改変、遅延トリガーによる改変、チェックサム・バージョンの改変を COMMIT 前に検出すること。COMMIT 中に履歴が変えられた場合は、ファイルごとの検査で検出し、そのファイルを適用済みとして報告し、次のファイルを開始しないこと。
+- COMMIT の後は成否にかかわらず状態を一度だけ照会し、`ROLLBACK` タグの応答、COMMIT の要求・応答の喪失、照会の喪失・応答停止を判定表どおりに分類すること。
+- 解錠後の確認が SQLx の Migration ロックだけを対象とし、同じセッションの別キー、他セッション、他データベースのロックに影響されず、解放もしないこと。ロックが残る場合と確認の失敗を区別すること。キーの算出が SQLx と一致すること。
 
 ### Repository の COMMIT 検証
 
 - COMMIT の明示的な拒否による確定失敗と成否不明を区別すること。
 - 成否不明時は `CommitOutcomeUnknown` 相当の型付きエラーを返すこと。
 - 確定失敗・成否不明のいずれも無条件に再試行せず、成否不明時には取得失敗状態による上書きも行わないこと。
+- COMMIT がエラーを返しても PostgreSQL がコミット済みと報告する場合は `CommitAppliedWithError` を返し、接続をトランザクション外の状態で再利用できること。
+- COMMIT 中のセッション喪失や状態照会の失敗では `CommitOutcomeUnknown` を返し、接続を再利用しないこと。
+- SQLx の成功でも状態照会を一度行い、`aborted` なら `CommitRejected` とすること。COMMIT の要求・応答の喪失、照会の喪失を区別して判定すること。
+- 状態照会の応答停止は、COMMIT の成功後・エラー後のいずれでも 5 秒の期限内に `CommitOutcomeUnknown` とし、接続をプールに戻さないこと。COMMIT 中・状態照会中の Future の破棄でも接続を閉じ、接続 1 本のプールで後続操作が直ちに実行できること。確定した接続は再利用されること。
 
 ### 日時精度の検証
 
 - マイクロ秒精度で正確に表現できる日時を受理すること。
 - 小数秒のナノ秒部分が 1,000 で割り切れない入力を拒否すること。
 - IE が生成する時刻は、生成時にマイクロ秒未満が切り捨てられること。
-- 受理した日時を実 PostgreSQL に保存・復元し、Floating のローカル日時と UTC の瞬間がそれぞれ変化しないこと。
+- 受理した日時を実 PostgreSQL に保存・復元し、Floating のローカル日時と UTC の瞬間がそれぞれ変化しないこと。chrono の上限（262142 年 12 月 31 日 23:59:59.999999）を含む。
 - うるう秒や保存型の範囲外など、正確に表現できない日時を拒否すること。
 
 ## 残存する制約と未確認事項
@@ -345,6 +412,8 @@ fmt、Clippy、CI と上記の必要な検証を完了し、独立レビュー�
 - 公開資料のみでは、対象 GET の個人用 `inbox_project` が実際に欠損する条件や、数値の `workspace_id`・`folder_id` が出現するかを確認できていない。IE の受理・保存契約は [Todoist Projects](#todoist-projects) に従う。
 - Due の実応答における `is_recurring`、`string`、`lang` の欠損・NULL 条件、Floating の `timezone` の省略、Fixed の `timezone` の欠損・NULL、`date` と別の `datetime` キーや `Z` 以外のオフセットの出現、Deadline の `lang` の省略・NULL 条件は未確認。公式の GET 定義にない日時表現とゾーン名の許容範囲は Phase 4 の Provider 設計で扱う。
 - Projects の順序整数や Duration の量の上限、旧順序整数の提供期限は公開資料から確認できていない。保存時には `INTEGER` の範囲を検証する。
-- SQLx の具体的な API、COMMIT の明示的な拒否と成否不明の判定方法、障害注入方法、依存ライブラリのバージョンや feature、SQL ファイルと Rust のシグネチャ・エラー定義は実装時に確認する。取得中断・リソース置換の COMMIT 成否不明時の復旧、取得結果の順序制御は Phase 6 の設計事項とする。
+- SQLx の具体的な API、障害注入方法、依存ライブラリのバージョンや feature、SQL ファイルと Rust のシグネチャ・エラー定義は実装時に確認した。COMMIT の判定方法と Migration の時間制限は R1 で、同期レプリケーションの事前拒否、COMMIT 後の状態照会、ファイルごとの履歴検査、Repository の状態照会の期限と接続の処分、Migration ロックの識別は R2 で本書に定めた。結果は [Phase 2 の開発・検証記録](phase-2-record.md#実装設計判断) に記録する。取得中断・リソース置換の COMMIT 成否不明時の復旧、取得結果の順序制御は Phase 6 の設計事項とする。
+- `ie migrate` の実行中に `synchronous_standby_names` が変更された場合を IE は検出しない（運用条件で禁止する）。履歴テーブルに、まだ適用していないファイルの正しいチェックサムを持つ成功記録が書き込まれた場合、その実行のファイルごとの検査では検出できるが、後の実行からは適用済みのファイルと区別できない。
+- PostgreSQL 内部でコミット記録の後に発生する `ERROR`（続く `PANIC`）は実 DB で再現しておらず、試験はプロキシで応答を `ERROR` に置き換えて行う。`pg_xact_status` の `in progress`・NULL は単体試験でのみ確認している。
 
 既存の DB 接続・起動経路は [Phase 1 の実装ガイド](phase-1.md)、Phase 全体の順序は [開発ロードマップ](roadmap.md) を参照する。

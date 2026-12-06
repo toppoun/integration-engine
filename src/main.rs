@@ -6,7 +6,7 @@ use integration_engine::{
     api,
     cli::{self, Cli, Command},
     config::Config,
-    storage,
+    storage::{self, migration},
 };
 use sqlx::PgPool;
 use tokio::{net::TcpListener, runtime::Builder, sync::oneshot, time::timeout};
@@ -22,10 +22,18 @@ fn main() -> ExitCode {
     }
 }
 
+/// A command ready to run. `serve` registers its shutdown signals before anything else.
+enum Task {
+    Serve(oneshot::Receiver<Instant>),
+    Doctor,
+    Migrate,
+}
+
 fn run(command: Command) -> Result<()> {
-    let shutdown = match command {
-        Command::Serve => Some(start_shutdown_watchdog()?),
-        Command::Doctor => None,
+    let task = match command {
+        Command::Serve => Task::Serve(start_shutdown_watchdog()?),
+        Command::Doctor => Task::Doctor,
+        Command::Migrate => Task::Migrate,
     };
     let config = Config::load().context("configuration failed")?;
     cli::init_logging(&config)?;
@@ -34,9 +42,10 @@ fn run(command: Command) -> Result<()> {
         .build()
         .context("could not start the Tokio runtime")?;
     let result = runtime.block_on(async {
-        match shutdown {
-            Some(shutdown) => run_server(config, shutdown).await,
-            None => run_doctor(config).await,
+        match task {
+            Task::Serve(shutdown) => run_server(config, shutdown).await,
+            Task::Doctor => run_doctor(config).await,
+            Task::Migrate => run_migrate(config).await,
         }
     });
     // Application cleanup has its own deadline. Do not wait again for runtime tasks.
@@ -96,12 +105,25 @@ async fn open_pool(config: &Config) -> Result<PgPool> {
     Ok(pool)
 }
 
+/// `serve` and `doctor` never apply migrations. They only read the history and refuse a
+/// database whose history does not match this build.
+async fn check_migrations(pool: &PgPool) -> Result<()> {
+    timeout(
+        storage::ACQUIRE_TIMEOUT,
+        migration::check_history(pool, migration::embedded()),
+    )
+    .await
+    .context("migration history check timed out")?
+    .context("migration history check failed")
+}
+
 async fn run_server(config: Config, mut shutdown: oneshot::Receiver<Instant>) -> Result<()> {
     let (pool, listener) = tokio::select! {
         biased;
         _ = &mut shutdown => return Ok(()),
         result = async {
             let pool = open_pool(&config).await?;
+            check_migrations(&pool).await?;
             let listener = TcpListener::bind(config.listen_addr)
                 .await
                 .with_context(|| format!("could not bind HTTP listener on {}", config.listen_addr))?;
@@ -121,9 +143,41 @@ async fn run_server(config: Config, mut shutdown: oneshot::Receiver<Instant>) ->
 
 async fn run_doctor(config: Config) -> Result<()> {
     let pool = open_pool(&config).await?;
+    let checked = check_migrations(&pool).await;
     timeout(api::SHUTDOWN_TIMEOUT, pool.close())
         .await
         .context("timed out closing the PostgreSQL connection pool")?;
+    checked?;
     println!("Configuration valid. PostgreSQL is reachable.");
+    println!("Database migrations are up to date.");
     Ok(())
+}
+
+async fn run_migrate(config: Config) -> Result<()> {
+    let result = migration::migrate(&config.database, migration::embedded()).await;
+    let applied = match &result {
+        Ok(applied) => applied,
+        Err(failure) => &failure.applied,
+    };
+    for version in applied {
+        println!("Applied migration {version}.");
+    }
+    match result {
+        Ok(_) => {
+            println!("Database migrations are up to date.");
+            Ok(())
+        }
+        Err(failure) => {
+            // A cleanup failure after another failure is reported on its own line, so that it
+            // does not hide what happened to the database.
+            if let Some(cleanup) = failure.cleanup {
+                eprintln!(
+                    "ie: {:#}",
+                    anyhow::Error::new(cleanup)
+                        .context("the migration session did not end cleanly")
+                );
+            }
+            Err(anyhow::Error::new(failure.error).context("migration failed"))
+        }
+    }
 }

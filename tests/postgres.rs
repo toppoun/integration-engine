@@ -1,10 +1,20 @@
 #[path = "postgres/cluster.rs"]
 mod cluster;
 mod common;
+#[path = "postgres/concurrency.rs"]
+mod concurrency;
+#[path = "postgres/migration.rs"]
+mod migration;
+#[path = "postgres/migration_cli.rs"]
+mod migration_cli;
 #[path = "postgres/proxy.rs"]
 mod proxy;
+#[path = "postgres/repository.rs"]
+mod repository;
 #[path = "postgres/shutdown.rs"]
 mod shutdown;
+#[path = "postgres/support.rs"]
+mod support;
 
 use std::{
     env, fs, io,
@@ -174,6 +184,7 @@ fn doctor_succeeds_and_reports_database_failure() {
         format!("IE_DATABASE_URL={}\n", db.url(PASSWORD)),
     )
     .unwrap();
+    migrate_with_cli(&db);
     let output = ie_command(dir.path()).arg("doctor").output().unwrap();
     assert!(
         output.status.success(),
@@ -181,8 +192,13 @@ fn doctor_succeeds_and_reports_database_failure() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(
-        String::from_utf8_lossy(&output.stdout).trim_end(),
-        "Configuration valid. PostgreSQL is reachable."
+        String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .collect::<Vec<_>>(),
+        [
+            "Configuration valid. PostgreSQL is reachable.",
+            "Database migrations are up to date."
+        ]
     );
 
     let output = ie_command(dir.path())
@@ -205,6 +221,7 @@ fn doctor_succeeds_and_reports_database_failure() {
 #[test]
 fn serve_fails_when_the_http_port_is_occupied() {
     let db = Cluster::start_new();
+    migrate_with_cli(&db);
     let dir = tempdir().unwrap();
     let occupied = TcpListener::bind("127.0.0.1:0").unwrap();
     let output = serve_command(dir.path(), &db, occupied.local_addr().unwrap())
@@ -222,6 +239,7 @@ async fn serve_stays_alive_when_postgres_stops_and_recovers() {
     let decoy = TcpListener::bind("127.0.0.1:0").unwrap();
     decoy.set_nonblocking(true).unwrap();
     let mut db = Cluster::start_at_port(decoy.local_addr().unwrap().port());
+    migrate_with_cli(&db);
     let http = available_address();
     let dir = tempdir().unwrap();
     let mut child = ServerProcess(serve_command(dir.path(), &db, http).spawn().unwrap());
@@ -279,6 +297,21 @@ fn reexec_without_pg_environment(test: &str) -> bool {
     }
     assert!(command.status().unwrap().success());
     true
+}
+
+/// Applies the embedded migrations with `ie migrate`, as an operator does before `serve`.
+fn migrate_with_cli(db: &Cluster) {
+    let dir = tempdir().unwrap();
+    let output = ie_command(dir.path())
+        .arg("migrate")
+        .env("IE_DATABASE_URL", db.url(PASSWORD))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 fn serve_command(dir: &Path, db: &Cluster, http: SocketAddr) -> Command {

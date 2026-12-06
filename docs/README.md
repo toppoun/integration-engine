@@ -11,7 +11,7 @@
 | [phase-1.md](phase-1.md) | Phase 1 の実装ガイド。コードの読み順、接続先の制約、終了処理、結合試験の実装 |
 | [phase-1-record.md](phase-1-record.md) | Phase 1 の R1〜R3 の経緯、過去の検証結果、未検証事項と残存リスク、macOS の検証手順 |
 | [phase-2.md](phase-2.md) | データ永続化の承認済み契約と検証条件、Todoist API との最終照合事項 |
-| [phase-2-record.md](phase-2-record.md) | Phase 2 の実装・検証・レビュー・承認の記録欄。現在は実装前 |
+| [phase-2-record.md](phase-2-record.md) | Phase 2 の実装・検証・レビュー・承認の記録。現在は R2 の独立再レビューと R3-L01 の対応後で、ユーザーによる主要コードの理解確認と最終承認の前 |
 
 ## 参照順
 

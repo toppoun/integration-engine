@@ -20,6 +20,7 @@ const SIGNALS: &[&str] = &["Ctrl+C"];
 #[tokio::test]
 async fn serve_shuts_down_cleanly_on_os_signals() {
     let db = Cluster::start_new();
+    migrate_with_cli(&db);
     let dir = tempdir().unwrap();
     for signal in SIGNALS {
         let http = available_address();
@@ -51,6 +52,7 @@ async fn serve_shuts_down_cleanly_on_os_signals() {
 #[tokio::test]
 async fn preloaded_stderr_allows_http_and_bounds_shutdown() {
     let mut db = Cluster::start_new();
+    migrate_with_cli(&db);
     let dir = tempdir().unwrap();
     let http = available_address();
     let (reader, mut writer) = io::pipe().unwrap();

@@ -34,6 +34,8 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
+Migration の SQL は埋め込まれ、[build.rs](../build.rs) により `migrations/` の変更で再ビルドされる。[.gitattributes](../.gitattributes) で SQL ファイルの改行を LF に固定し、OS によらずチェックサムを一致させる。
+
 ワークフローの静的確認には `actionlint`、Compose の設定確認には `docker compose --env-file .env.example config --quiet` を使う。通常試験は設定検証、HTTP の動作と終了処理、[CLI の試験](../tests/cli.rs) を含む。
 
 ## PostgreSQL 結合試験
@@ -51,6 +53,8 @@ cargo clippy --locked --all-targets --features postgres-tests -- -D warnings
 cargo test --locked --features postgres-tests --test postgres -- --nocapture
 ```
 
+Phase 2 の Migration・Repository・競合試験も同じ基盤で実行する。同期レプリケーションの設定を使う試験は、試験が生成したクラスタだけに `ALTER SYSTEM` で存在しない同期スタンバイを設定する。COMMIT の応答や状態照会の障害は、試験用プロキシがメッセージ単位で置き換え・破棄・保留して注入する。競合試験は試験用の advisory lock と `pg_stat_activity`・`pg_blocking_pids` で待機を確認してから進める。Windows で Job Object への割り当てが断続的に失敗した問題は、起動ごとに新しい Job を使うよう修正した。[Phase 2 の記録](phase-2-record.md#m-03-の原因と修正)
+
 バイナリが見つからない場合や初期化に失敗した場合、試験はエラーを報告する。OS のソケットパス長制限に達した場合は、`IE_TEST_SOCKET_DIR` に書き込み可能で短いローカルパスを指定する。他のユーザーが書き換えられず、引用符やカンマを含まない場所を使う。Windows の例はビルド後の `$env:IE_TEST_SOCKET_DIR = (Resolve-Path target).Path`。macOS・Ubuntu では `export IE_TEST_SOCKET_DIR="$(mktemp -d /tmp/ie-pg.XXXXXX)"` で専用ディレクトリを用意できる。
 
 ### テスト用 DB とプロセスの分離
@@ -58,9 +62,22 @@ cargo test --locked --features postgres-tests --test postgres -- --nocapture
 - [結合試験](../tests/postgres.rs) はループバック TCP ポートを保持するプロキシと、一時ディレクトリ内のプライベートなローカルソケットを持つ PostgreSQL クラスタを作る。クラスタの TCP 待受は無効。試験子プロセスは親の DB 接続設定を継承せず、開発用 `.env` や Compose の DB 接続先も使わない。
 - DB 停止前にプロキシの転送を止める。起動時は PID ファイルとソケットのロックファイルを保持中の子プロセスと照合してから転送する。停止先の特定や後片付けは、保持している子プロセスの所有権に基づく。
 - Windows では `initdb` と `postgres` を停止状態で生成して専用 Job Object に割り当て、派生プロセスの終了まで確認する。回収を確認できない場合は試験を失敗させ、対象の一時領域を保持する。
-- 停止試験は専用の子プロセスを対象とする。Windows は専用コンソールへの Ctrl+C、macOS・Ubuntu は SIGINT と SIGTERM を使い、`--nocapture` で実測時間を確認できる。
+- 停止試験は専用の子プロセスを対象とする。Windows は専用コンソールへの Ctrl+C、macOS・Ubuntu は SIGINT と SIGTERM を使い、`--nocapture` で実測時間を確認できる。Windows の実行元の条件は [Windows の停止試験の実行環境](#windows-の停止試験の実行環境) を参照する。
 
 所有権の確認方法と OS ごとの実装は [Phase 1 の実装ガイド](phase-1.md#結合試験のプロセス所有権) を参照する。
+
+### Windows の停止試験の実行環境
+
+Windows の停止試験（`shutdown::`）は、専用コンソールで起動した IE に Ctrl+C を送り、通常時は終了コード `0`、stderr が満杯の場合は 10 秒の期限で `1` になることを確認する。試験は、IE に Ctrl+C の通知が届く環境から実行する。Ctrl+C を無視する属性は親プロセスから子プロセスに継承される。この属性を持つ環境から試験を起動すると、IE は停止要求を受け取らず、正常停止処理も 10 秒の期限も始まらない。試験は「ie did not shut down at its deadline」で失敗する。IE の運用上の条件は [README](../README.md#ie-の起動と診断) と同じである。
+
+| 実行元 | 扱い | Phase 2 の現在の状態 |
+| --- | --- | --- |
+| エージェント（Claude Code）の PowerShell ツール | エージェントによる検証。ユーザーの通常の PowerShell での検証とは区別して記録する | PASS |
+| ユーザーの通常の PowerShell | Windows 実機の標準の検証。[通常の PowerShell での確認手順](phase-2-record.md#通常の-powershell-での確認手順) で実行する | PASS（2026-12-06） |
+| Git Bash（Claude Code の Bash ツールを含む） | Ctrl+C を無視する属性を継承する場合がある。継承していれば停止試験は失敗する。失敗は FAIL として記録し、合格条件を変えず、検証の対象から除外しない | FAIL（Claude Code の Bash ツール） |
+| Ctrl+C を無視する属性を意図的に設定・解除した試験 | 原因を切り分ける診断。検証の回数に含めない | 設定すると FAIL、解除すると PASS |
+
+結果の詳細は [Phase 2 の記録](phase-2-record.md#windows-の-ctrlc-に関する既知の制約) を参照する。
 
 ## GitHub Actions
 
@@ -80,7 +97,7 @@ cargo test --locked --features postgres-tests --test postgres -- --nocapture
 1. 承認済み設計、対象コミットまたは作業ツリー、合格条件、実行済みの試験をレビュー担当に渡す。
 2. 実装者から独立したレビューで、仕様との一致、公開境界、データ分離と原子性、エラー処理と復旧、試験の実効性を変更内容に応じて確認する。
 3. 指摘は [共通規約](../AGENTS.md#テストレビュー) の重要度に従って扱い、対応内容と根拠を記録する。修正した箇所を再検証する。
-4. OS 固有処理と運用境界は対象の実環境で検証する。Compose の実機確認ではローカル Docker context、専用プロジェクト・Volume・資格情報・ポートを使い、検証用に生成・所有したリソースだけを片付ける。準備や確認手順の実例は [Phase 1 の macOS 検証手順](phase-1-record.md#macos-の検証手順) を参照する。
+4. OS 固有処理と運用境界は対象の実環境で検証する。Compose の実機確認ではローカル Docker context、専用プロジェクト・Volume・資格情報・ポートを使い、検証用に生成・所有したリソースだけを片付ける。準備や確認手順の実例は [Phase 1 の macOS 検証手順](phase-1-record.md#macos-の検証手順) を参照する。Phase 2 で残っている環境別の検証の手順は [Phase 2 の記録](phase-2-record.md#残存する環境別検証の手順) にある。
 
 | 判定 | 記録する状態 |
 | --- | --- |
