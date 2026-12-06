@@ -623,8 +623,8 @@ R3-L01 の対応時点で残っていた環境別の検証である。Windows �
 
 ### 共通の前提
 
-- 検証するコードは `phase-2/persistence`、起点 `f645563bc2398637edfbf637a479227445ac53be` に未コミットの差分を加えた作業ツリーである。最初に `git branch --show-current`、`git rev-parse HEAD`、`git status --short` を記録する。
-- 別の端末では、2026-12-06 に push した `origin/phase-2/persistence` のコミットを取得して検証する。文書を除くコードが同じであることを、次の値で確認する。R3-L01 の対応時点の値は `ee2a51774633141934dd131f680d4a03de028ce0a95f7fa72780bb3a3b0a1225`（52 ファイル、改行は LF）。macOS では `sha256sum` の 2 か所を `shasum -a 256` に替える。Windows では Git Bash で実行してよい（ハッシュの計算だけで、停止試験には関係しない）。
+- 検証するコードは、2026-12-06 に push した `origin/phase-2/persistence` のコミットである。起点 `f645563bc2398637edfbf637a479227445ac53be` の上に、それまで未コミットだった実装と文書をコミットした。最初に `git branch --show-current`、`git rev-parse HEAD`、`git status --short` を記録し、`HEAD` が push したコミットと一致して差分がないことを確認する。
+- 文書を除くコードが同じであることは、次の値でも確認できる。改行を LF でチェックアウトした作業ツリー（macOS・Ubuntu の既定）での値は `ce3b49d1e368177ed1ea4dd17c0d51301c27f2ae6190ef93b944474b60fb1d02`（52 ファイル）。この Windows の作業ツリーは `core.autocrlf=true` のため 17 件のファイルが CRLF で、値は `ee2a51774633141934dd131f680d4a03de028ce0a95f7fa72780bb3a3b0a1225` になる。R3-L01 の対応時に `ee2a…` を「改行は LF」の値と記載したのは誤りで、この端末の作業ツリーでの値だった。コミットした内容はすべて LF である。macOS では `sha256sum` の 2 か所を `shasum -a 256` に替える。Windows では Git Bash で実行してよい（ハッシュの計算だけで、停止試験には関係しない）。
 
 ```sh
 git ls-files -co --exclude-standard -z -- . ':!docs' ':!README.md' | LC_ALL=C sort -z | xargs -0 sha256sum | sed -E 's/^([0-9a-f]{64}) [ *]/\1  /' | sha256sum | cut -c1-64
