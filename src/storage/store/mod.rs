@@ -11,6 +11,7 @@
 //! in parallel. Deleting a connection needs a stronger lock on its row and waits for running
 //! resource writes, which then find no connection.
 
+mod api_keys;
 mod connections;
 mod resource_states;
 mod todoist_projects;
@@ -18,7 +19,7 @@ mod todoist_tasks;
 
 use std::{collections::HashSet, str::FromStr, time::Duration};
 
-use sqlx::{Connection, PgConnection, PgPool, Postgres, Transaction, pool::PoolConnection};
+use sqlx::{Connection, PgConnection, PgPool, Postgres, Transaction};
 use thiserror::Error;
 use tokio::time::Instant;
 use uuid::Uuid;
@@ -26,8 +27,11 @@ use uuid::Uuid;
 use super::{
     StorageError, classify,
     commit::{CommitOutcome, TransactionId, commit_outcome},
+    pooled::{PooledConnection, check_pool},
 };
 use crate::domain::{ConnectionId, DomainError, Provider, Resource, ResourceState, time};
+
+pub use api_keys::{ACCESS_TIMEOUT, AccessError, Revocation};
 
 /// How long a write waits for PostgreSQL's answer to the one status query after COMMIT. After
 /// that the outcome is unknown and the connection is closed. Only this query has the limit;
@@ -41,6 +45,12 @@ pub enum StoreError {
     NotFound,
     #[error("the connection already exists")]
     AlreadyExists,
+    #[error("the API key does not exist")]
+    ApiKeyNotFound,
+    #[error("the API key ID or hash already exists")]
+    ApiKeyAlreadyExists,
+    #[error("the API key is revoked or expired")]
+    ApiKeyInactive,
     #[error("the connection's provider does not hold this resource")]
     ProviderMismatch,
     #[error("invalid input: {0}")]
@@ -125,18 +135,22 @@ pub struct PostgresStore {
 }
 
 impl PostgresStore {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    /// A repository on `pool`, which must have `min_connections` set to 0, as the pools of
+    /// [`connect`](super::connect) have; any other pool is refused with
+    /// [`StorageError::PoolMinConnections`] (R2-N02). IE closes a connection that is dropped
+    /// outside a Tokio runtime without a task, and SQLx spawns one for a pool that keeps
+    /// connections open on its own.
+    pub fn new(pool: PgPool) -> Result<Self, StorageError> {
+        check_pool(&pool)?;
+        Ok(Self { pool })
     }
 
-    /// Checks out a connection for one write. The caller keeps it until the outcome of COMMIT
-    /// is known, so that the outcome can be asked on the same session.
-    async fn acquire(&self) -> Result<WriteConnection, StoreError> {
-        let conn = self.pool.acquire().await.map_err(StoreError::database)?;
-        Ok(WriteConnection {
-            conn,
-            unsettled: false,
-        })
+    /// Checks out a connection for one write or one access check. A write keeps it until the
+    /// outcome of COMMIT is known, so that the outcome can be asked on the same session.
+    async fn acquire(&self) -> Result<PooledConnection, StoreError> {
+        PooledConnection::acquire(&self.pool)
+            .await
+            .map_err(StoreError::Database)
     }
 
     async fn begin_snapshot(&self) -> Result<Transaction<'static, Postgres>, StoreError> {
@@ -181,36 +195,21 @@ async fn finish_snapshot<T>(
     Ok(ResourceSnapshot { state, items })
 }
 
-/// A pooled connection that runs one write transaction.
+/// Marks the connection of a write transaction unsettled when its COMMIT is sent.
 ///
 /// From just before COMMIT is sent until its outcome is decided, the connection is unsettled:
 /// its session may still owe answers or be in an unknown state. Dropped while unsettled, for
 /// an error, a deadline or because the caller dropped the future, it is closed instead of
-/// returned to the pool. SQLx would otherwise return it after a ping that waits, without a
-/// limit, for the answers still owed on it, holding the pool slot meanwhile. A connection is
-/// returned only after PostgreSQL answered the status query on it.
-struct WriteConnection {
-    conn: PoolConnection<Postgres>,
-    unsettled: bool,
-}
-
-impl Drop for WriteConnection {
-    fn drop(&mut self) {
-        if self.unsettled {
-            self.conn.close_on_drop();
-        }
-    }
-}
-
-/// Marks the connection of a write transaction unsettled when its COMMIT is sent.
+/// returned to the pool (see [`PooledConnection`]). It is settled again only after PostgreSQL
+/// answered the status query on it.
 struct PendingCommit<'c>(&'c mut bool);
 
 /// Starts the write transaction. Before COMMIT, a dropped transaction queues a `ROLLBACK`
 /// that SQLx sends before the connection is used again.
 async fn begin_write(
-    conn: &mut WriteConnection,
+    conn: &mut PooledConnection,
 ) -> Result<(Transaction<'_, Postgres>, PendingCommit<'_>), StoreError> {
-    let WriteConnection { conn, unsettled } = conn;
+    let PooledConnection { conn, unsettled } = conn;
     let tx = conn
         .begin_with("BEGIN ISOLATION LEVEL READ COMMITTED")
         .await
@@ -240,7 +239,7 @@ async fn send_commit(
 
 /// Decides what a sent COMMIT did, asking once on the connection the transaction ran on, and
 /// returns the connection to the pool only when PostgreSQL answered. Never retried.
-async fn finish_commit(conn: &mut WriteConnection, sent: SentCommit) -> Result<(), StoreError> {
+async fn finish_commit(conn: &mut PooledConnection, sent: SentCommit) -> Result<(), StoreError> {
     let deadline = Instant::now() + STATUS_TIMEOUT;
     let outcome = commit_outcome(&mut conn.conn, &sent.xid, sent.result, deadline).await;
     let result = match outcome {

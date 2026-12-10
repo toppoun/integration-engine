@@ -1,13 +1,19 @@
-//! Shared helpers for the Phase 2 persistence tests.
+//! Shared helpers for the persistence (Phase 2) and API key (Phase 3) tests.
 
-use std::time::Duration;
+use std::{collections::BTreeSet, time::Duration};
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, SubsecRound, Utc};
 use integration_engine::{
-    domain::todoist::{
-        Deadline, Due, DueDate, Duration as TaskDuration, DurationUnit, Priority, TodoistProject,
-        TodoistProjectFields, TodoistProjectId, TodoistTask, TodoistTaskFields, TodoistTaskId,
+    domain::{
+        ApiKeyMetadata, ApiKeyName, Connection as IeConnection, ConnectionId, Permission, Provider,
+        time,
+        todoist::{
+            Deadline, Due, DueDate, Duration as TaskDuration, DurationUnit, Priority,
+            TodoistProject, TodoistProjectFields, TodoistProjectId, TodoistTask, TodoistTaskFields,
+            TodoistTaskId,
+        },
     },
+    security::{ApiKeySecret, AuthenticatedKey, PresentedApiKey},
     storage::{self, DatabaseConfig, PostgresStore, migration},
 };
 use sqlx::{Connection, PgConnection, PgPool, SqlSafeStr, postgres::PgConnectOptions};
@@ -48,7 +54,7 @@ pub async fn migrated(db: &Cluster) -> (PostgresStore, PgPool) {
         .await
         .unwrap();
     let pool = storage::connect(&db.config(PASSWORD), 4).await.unwrap();
-    (PostgresStore::new(pool), admin_pool(db).await)
+    (PostgresStore::new(pool).unwrap(), admin_pool(db).await)
 }
 
 pub async fn execute(pool: &PgPool, sql: impl SqlSafeStr) {
@@ -82,6 +88,14 @@ where
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         sleep(Duration::from_millis(10)).await;
     }
+}
+
+/// Waits until every connection of `pool` is back in it: open and idle.
+pub async fn all_idle(pool: &PgPool) {
+    poll("every connection back in the pool", || async {
+        (pool.size() > 0 && pool.num_idle() == pool.size() as usize).then_some(())
+    })
+    .await;
 }
 
 /// The backend waiting for an advisory lock while running a statement that matches `query`.
@@ -433,4 +447,100 @@ pub fn task_variants() -> Vec<TodoistTask> {
         full_task("v-none", None, None, None),
         task("v-minimal"),
     ]
+}
+
+/// Registers a Todoist connection and returns its ID.
+pub async fn add_connection(store: &PostgresStore, name: &str) -> ConnectionId {
+    let connection = IeConnection::new(Provider::Todoist, name.into());
+    store.create_connection(&connection).await.unwrap();
+    connection.id()
+}
+
+pub fn key_name(name: &str) -> ApiKeyName {
+    ApiKeyName::new(name).unwrap()
+}
+
+/// Issues and stores a new key that expires at `expires_at`, if given.
+pub async fn issue(
+    store: &PostgresStore,
+    name: &str,
+    expires_at: Option<DateTime<Utc>>,
+) -> ApiKeySecret {
+    let key = ApiKeySecret::generate().unwrap();
+    let metadata = ApiKeyMetadata::new(key.id(), key_name(name), expires_at).unwrap();
+    store.create_api_key(&key, &metadata).await.unwrap();
+    key
+}
+
+/// Stores a key that was created two hours ago and expired an hour ago.
+pub async fn issue_expired(store: &PostgresStore, name: &str) -> ApiKeySecret {
+    let key = ApiKeySecret::generate().unwrap();
+    let now = time::now();
+    let metadata = ApiKeyMetadata::restore(
+        key.id(),
+        key_name(name),
+        now - chrono::Duration::hours(2),
+        Some(now - chrono::Duration::hours(1)),
+        None,
+    )
+    .unwrap();
+    store.create_api_key(&key, &metadata).await.unwrap();
+    key
+}
+
+pub fn presented(key: &ApiKeySecret) -> PresentedApiKey<'_> {
+    PresentedApiKey::parse(key.expose()).unwrap()
+}
+
+pub async fn authenticated(store: &PostgresStore, key: &ApiKeySecret) -> AuthenticatedKey {
+    store.authenticate(&presented(key)).await.unwrap()
+}
+
+pub fn permissions(list: &[Permission]) -> BTreeSet<Permission> {
+    list.iter().copied().collect()
+}
+
+/// The key's text as the client sends it.
+pub fn key_text(key: &ApiKeySecret) -> &str {
+    std::str::from_utf8(key.expose()).unwrap()
+}
+
+/// A login role that neither owns the tables nor is a superuser, so that row-level security
+/// applies to it, and a store on its own pool of `size` connections.
+pub async fn app_store(db: &Cluster, admin: &PgPool, size: u32) -> PostgresStore {
+    PostgresStore::new(app_pool(db, admin, size).await).unwrap()
+}
+
+/// The pool of [`app_store`], for tests that watch its slots.
+pub async fn app_pool(db: &Cluster, admin: &PgPool, size: u32) -> PgPool {
+    execute(
+        admin,
+        "CREATE ROLE ie_app LOGIN PASSWORD 'phase3-app-password'; \
+         GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ie_app",
+    )
+    .await;
+    storage::connect(
+        &database_url(db, "ie_app", "phase3-app-password", "postgres")
+            .parse()
+            .unwrap(),
+        size,
+    )
+    .await
+    .unwrap()
+}
+
+/// Makes every read of `table` by `ie_app` wait for the read gate, after the statement took its
+/// snapshot. The table's owner and superusers are not stopped.
+pub async fn gate_reads_of(admin: &PgPool, table: &str) {
+    execute(
+        admin,
+        sqlx::AssertSqlSafe(format!(
+            "CREATE OR REPLACE FUNCTION wait_for_read_gate() RETURNS boolean LANGUAGE plpgsql AS $$ \
+             BEGIN PERFORM pg_advisory_xact_lock_shared({READ_GATE}); RETURN true; END $$; \
+             ALTER TABLE {table} ENABLE ROW LEVEL SECURITY; \
+             CREATE POLICY wait_for_read_gate ON {table} USING (wait_for_read_gate()) \
+             WITH CHECK (true)"
+        )),
+    )
+    .await;
 }

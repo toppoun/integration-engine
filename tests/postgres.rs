@@ -1,3 +1,11 @@
+#[path = "postgres/api_key_cli.rs"]
+mod api_key_cli;
+#[path = "postgres/api_key_concurrency.rs"]
+mod api_key_concurrency;
+#[path = "postgres/api_keys.rs"]
+mod api_keys;
+#[path = "postgres/auth_http.rs"]
+mod auth_http;
 #[path = "postgres/cluster.rs"]
 mod cluster;
 mod common;
@@ -17,7 +25,9 @@ mod shutdown;
 mod support;
 
 use std::{
-    env, fs, io,
+    env,
+    ffi::OsStr,
+    fs, io,
     net::{SocketAddr, TcpListener},
     path::Path,
     process::{Child, Command, Stdio},
@@ -56,6 +66,81 @@ async fn storage_connects_and_reports_authentication_failure() {
         .unwrap_err();
     assert_eq!(err, StorageError::Authentication);
     assert!(!format!("{err:?} {err}").contains(WRONG_PASSWORD));
+}
+
+/// IE uses only pools whose `min_connections` is 0 (R2-N02). Its own pools have it, and a pool
+/// with it is used normally. Every entry that takes a pool from the caller refuses any other
+/// value with a typed error and without a panic: the repository's constructor, the readiness
+/// check, the migration history check, and so the readiness of `serve`.
+#[tokio::test]
+async fn pools_that_keep_connections_open_are_refused() {
+    use storage::{
+        PostgresStore,
+        migration::{self, HistoryCheckError},
+    };
+
+    if reexec_without_pg_environment("pools_that_keep_connections_open_are_refused") {
+        return;
+    }
+    let db = Cluster::start_new();
+    let config = db.config(PASSWORD);
+    migration::migrate(&config, migration::embedded())
+        .await
+        .unwrap();
+    let options = || db.url(PASSWORD).parse::<PgConnectOptions>().unwrap();
+    let own = storage::connect(&config, 2).await.unwrap();
+    assert_eq!(own.options().get_min_connections(), 0);
+    let stated = PgPoolOptions::new()
+        .max_connections(2)
+        .min_connections(0)
+        .connect_with(options())
+        .await
+        .unwrap();
+    for pool in [own, stated] {
+        let store = PostgresStore::new(pool.clone()).unwrap();
+        assert_eq!(store.list_api_keys().await, Ok(vec![]));
+        storage::check(&pool).await.unwrap();
+        migration::check_history(&pool, migration::embedded())
+            .await
+            .unwrap();
+        pool.close().await;
+    }
+
+    for min in [1, 2] {
+        let pool = PgPoolOptions::new()
+            .max_connections(2)
+            .min_connections(min)
+            .connect_with(options())
+            .await
+            .unwrap();
+        assert_eq!(
+            PostgresStore::new(pool.clone()).unwrap_err(),
+            StorageError::PoolMinConnections
+        );
+        assert_eq!(
+            storage::check(&pool).await,
+            Err(StorageError::PoolMinConnections)
+        );
+        assert!(matches!(
+            migration::check_history(&pool, migration::embedded()).await,
+            Err(HistoryCheckError::Database(
+                StorageError::PoolMinConnections
+            ))
+        ));
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(api::serve(listener, pool.clone(), async {
+            stopped.await.unwrap();
+            Instant::now() + api::SHUTDOWN_TIMEOUT
+        }));
+        assert_status(request(address, "/ready").await.unwrap(), 503, "not_ready");
+        assert_status(request(address, "/health").await.unwrap(), 200, "ok");
+        stop.send(()).unwrap();
+        server.await.unwrap().unwrap();
+        assert!(pool.is_closed());
+    }
 }
 
 #[tokio::test]
@@ -283,20 +368,42 @@ fn inherited_pg_settings_are_isolated_from_test_connections() {
 }
 
 fn reexec_without_pg_environment(test: &str) -> bool {
-    let mut pg_keys = env::vars_os()
-        .map(|(key, _)| key)
-        .filter(|key| key.to_string_lossy().to_ascii_uppercase().starts_with("PG"))
-        .peekable();
-    if pg_keys.peek().is_none() {
+    if !env::vars_os().any(|(key, _)| is_pg_variable(&key)) {
         return false;
     }
+    run_in_child(test);
+    true
+}
+
+/// Like `reexec_without_pg_environment`, and also whenever this process may run other tests.
+/// A test that installs a scoped `tracing` subscriber needs a process of its own: `tracing`
+/// caches whether each log site is enabled for the whole process and, while only one
+/// subscriber is registered, decides it on the thread that reaches the site first, so a site
+/// that another test's thread reaches first stays disabled for this test too.
+fn reexec_alone(test: &str) -> bool {
+    let filters: Vec<String> = env::args()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .collect();
+    if env::args().any(|arg| arg == "--exact") && filters == [test] {
+        return reexec_without_pg_environment(test);
+    }
+    run_in_child(test);
+    true
+}
+
+/// Runs only `test`, in a child process without the `PG*` variables.
+fn run_in_child(test: &str) {
     let mut command = Command::new(env::current_exe().unwrap());
     command.args(["--exact", test, "--nocapture"]);
-    for key in pg_keys {
+    for (key, _) in env::vars_os().filter(|(key, _)| is_pg_variable(key)) {
         command.env_remove(key);
     }
     assert!(command.status().unwrap().success());
-    true
+}
+
+fn is_pg_variable(key: &OsStr) -> bool {
+    key.to_string_lossy().to_ascii_uppercase().starts_with("PG")
 }
 
 /// Applies the embedded migrations with `ie migrate`, as an operator does before `serve`.

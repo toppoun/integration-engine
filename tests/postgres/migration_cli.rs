@@ -328,6 +328,8 @@ async fn migrate_cli_refuses_synchronous_replication() {
             stdout: vec![
                 APPLIED_2.into(),
                 "Applied migration 3.".into(),
+                "Applied migration 4.".into(),
+                "Applied migration 5.".into(),
                 "Database migrations are up to date.".into(),
             ],
             stderr: vec![],

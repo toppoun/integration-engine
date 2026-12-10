@@ -22,4 +22,22 @@ pub enum DomainError {
     OutOfRange(&'static str),
     #[error("unknown {0}")]
     Unknown(&'static str),
+    #[error("{0} is not an RFC 3339 date and time")]
+    Rfc3339(&'static str),
+    #[error("{0} has more than nine fractional second digits")]
+    FractionDigits(&'static str),
+    #[error("{0} is outside the years 0000 to 9999 that RFC 3339 can show in UTC")]
+    Rfc3339Year(&'static str),
+    #[error("API key ID must be an RFC 9562 UUID version 7")]
+    ApiKeyId,
+    #[error("API key name must be from 1 to 100 characters")]
+    ApiKeyNameLength,
+    #[error("API key name must not consist of white space only")]
+    ApiKeyNameBlank,
+    #[error("API key name must not contain control or bidirectional control characters")]
+    ApiKeyNameCharacter,
+    #[error("API key name must not be an API key or a hash")]
+    ApiKeyNameSecret,
+    #[error("expires_at must be later than created_at")]
+    ExpiresAt,
 }

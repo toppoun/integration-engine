@@ -289,7 +289,7 @@ async fn a_list_reads_state_and_items_from_one_snapshot() {
     )
     .await
     .unwrap();
-    let store = PostgresStore::new(app);
+    let store = PostgresStore::new(app).unwrap();
     let gate = Gate::close(&db, READ_GATE).await;
 
     let reader = store.clone();

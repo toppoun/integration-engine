@@ -12,6 +12,9 @@ use tokio::{
 
 use crate::storage;
 
+mod auth;
+pub use auth::{ApiError, authenticate, method_not_allowed, not_found};
+
 pub const READY_TIMEOUT: Duration = Duration::from_secs(2);
 pub const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 

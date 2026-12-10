@@ -217,9 +217,12 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
     let admin = admin_pool(&db).await;
     assert!(!exists(&admin, "_sqlx_migrations").await);
 
-    assert_eq!(run(&db, migration::embedded()).await, Ok(vec![1, 2, 3]));
+    assert_eq!(
+        run(&db, migration::embedded()).await,
+        Ok(vec![1, 2, 3, 4, 5])
+    );
     let first = history(&admin).await;
-    assert_eq!(first.len(), 3);
+    assert_eq!(first.len(), 5);
     for (row, expected) in first.iter().zip(migration::embedded().iter()) {
         assert_eq!(row.version, expected.version);
         assert!(row.success);
@@ -235,7 +238,7 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
     assert_eq!(history(&admin).await, first);
     assert_no_advisory_locks(&admin).await;
 
-    // 62 columns in four tables, with the approved types and nullability.
+    // 71 columns in six tables, with the approved types and nullability.
     let columns: Vec<(String, String, String, String, Option<i32>)> = sqlx::query_as(
         "SELECT c.table_name::text, c.column_name::text, c.data_type::text, c.is_nullable::text, \
          c.datetime_precision \
@@ -252,16 +255,18 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
             count("connections"),
             count("resource_states"),
             count("todoist_projects"),
-            count("todoist_tasks")
+            count("todoist_tasks"),
+            count("api_keys"),
+            count("api_key_permissions")
         ],
-        [5, 6, 20, 31]
+        [5, 6, 20, 31, 6, 3]
     );
-    assert_eq!(columns.len(), 62);
+    assert_eq!(columns.len(), 71);
     let timestamps: Vec<_> = columns
         .iter()
         .filter(|c| c.2.starts_with("timestamp"))
         .collect();
-    assert_eq!(timestamps.len(), 10);
+    assert_eq!(timestamps.len(), 13);
     assert!(timestamps.iter().all(|c| c.4 == Some(6)));
     assert_eq!(
         timestamps
@@ -289,6 +294,14 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
         ]
     );
     assert_eq!(not_null("resource_states"), ["connection_id", "resource"]);
+    assert_eq!(
+        not_null("api_keys"),
+        ["api_key_id", "name", "key_hash", "created_at"]
+    );
+    assert_eq!(
+        not_null("api_key_permissions"),
+        ["api_key_id", "connection_id", "permission"]
+    );
     assert_eq!(
         not_null("todoist_projects"),
         [
@@ -324,7 +337,8 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
         ]
     );
 
-    // Only primary key indexes, and no ENUM types for provider or resource.
+    // Only primary key indexes and the unique key hash, and no ENUM types for provider,
+    // resource or permission.
     let indexes: Vec<String> = sqlx::query_scalar(
         "SELECT indexname::text FROM pg_indexes WHERE schemaname = 'public' \
          AND tablename <> '_sqlx_migrations' ORDER BY indexname",
@@ -335,6 +349,9 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
     assert_eq!(
         indexes,
         [
+            "api_key_permissions_pkey",
+            "api_keys_key_hash_key",
+            "api_keys_pkey",
             "connections_pkey",
             "resource_states_pkey",
             "todoist_projects_pkey",
@@ -356,15 +373,29 @@ async fn migrate_applies_every_file_once_and_matches_the_schema() {
     .unwrap();
     assert_eq!(
         cascades,
-        ["resource_states", "todoist_projects", "todoist_tasks"]
+        [
+            "api_key_permissions",
+            "resource_states",
+            "todoist_projects",
+            "todoist_tasks"
+        ]
     );
+    // The permissions also cascade from their API key.
+    let key_cascades: Vec<String> = sqlx::query_scalar(
+        "SELECT conrelid::regclass::text FROM pg_constraint \
+         WHERE contype = 'f' AND confrelid = 'api_keys'::regclass AND confdeltype = 'c'",
+    )
+    .fetch_all(&admin)
+    .await
+    .unwrap();
+    assert_eq!(key_cascades, ["api_key_permissions"]);
     assert_eq!(
         scalar_i64(
             &admin,
             "SELECT count(*) FROM pg_constraint WHERE contype = 'f'"
         )
         .await,
-        3
+        5
     );
 }
 
@@ -380,8 +411,8 @@ async fn migrate_continues_from_a_valid_prefix_and_from_an_empty_history() {
     assert_eq!(run(&db, &migrator(embedded(1))).await, Ok(vec![1]));
     assert!(exists(&admin, "connections").await);
     assert!(!exists(&admin, "resource_states").await);
-    assert_eq!(run(&db, migration::embedded()).await, Ok(vec![2, 3]));
-    assert_eq!(versions(&admin).await, [1, 2, 3]);
+    assert_eq!(run(&db, migration::embedded()).await, Ok(vec![2, 3, 4, 5]));
+    assert_eq!(versions(&admin).await, [1, 2, 3, 4, 5]);
 
     // An existing but empty history table is a first run.
     execute(&admin, "CREATE DATABASE empty_history").await;
@@ -401,9 +432,78 @@ async fn migrate_continues_from_a_valid_prefix_and_from_an_empty_history() {
             migration::embedded()
         )
         .await,
-        Ok(vec![1, 2, 3])
+        Ok(vec![1, 2, 3, 4, 5])
     );
-    assert_eq!(versions(&empty).await, [1, 2, 3]);
+    assert_eq!(versions(&empty).await, [1, 2, 3, 4, 5]);
+}
+
+/// A database at the end of Phase 2 (0001 to 0003, with data) gets 0004 and 0005 only. The
+/// recorded files keep their history rows and checksums, the data stays as it was, and the
+/// result passes the check `serve` runs.
+#[tokio::test]
+async fn migrate_adds_the_api_key_tables_to_a_phase_2_database() {
+    if reexec_without_pg_environment(
+        "migration::migrate_adds_the_api_key_tables_to_a_phase_2_database",
+    ) {
+        return;
+    }
+    let db = Cluster::start_new();
+    let admin = admin_pool(&db).await;
+    assert_eq!(run(&db, &migrator(embedded(3))).await, Ok(vec![1, 2, 3]));
+    let store =
+        storage::PostgresStore::new(storage::connect(&db.config(PASSWORD), 2).await.unwrap())
+            .unwrap();
+    let connection = crate::support::add_connection(&store, "Personal").await;
+    store
+        .replace_todoist_tasks(connection, &crate::support::task_variants())
+        .await
+        .unwrap();
+    store
+        .replace_todoist_projects(connection, &[crate::support::full_project("p1")])
+        .await
+        .unwrap();
+    let connections = store.list_connections().await.unwrap();
+    let tasks = store.list_todoist_tasks(connection).await.unwrap();
+    let projects = store.list_todoist_projects(connection).await.unwrap();
+    let recorded = history(&admin).await;
+    assert!(!exists(&admin, "api_keys").await);
+
+    assert_eq!(run(&db, migration::embedded()).await, Ok(vec![4, 5]));
+    let after = history(&admin).await;
+    assert_eq!(after[..3], recorded[..]);
+    assert_eq!(versions(&admin).await, [1, 2, 3, 4, 5]);
+    for (row, file) in after.iter().zip(migration::embedded().iter()) {
+        assert_eq!(row.checksum, file.checksum.as_ref(), "{}", row.version);
+        assert!(row.success);
+    }
+    assert_eq!(store.list_connections().await, Ok(connections));
+    assert_eq!(store.list_todoist_tasks(connection).await, Ok(tasks));
+    assert_eq!(store.list_todoist_projects(connection).await, Ok(projects));
+    assert_eq!(scalar_i64(&admin, "SELECT count(*) FROM api_keys").await, 0);
+    migration::check_history(&admin, migration::embedded())
+        .await
+        .unwrap();
+    // The new tables work with the data that was there.
+    let key = crate::support::issue(&store, "client", None).await;
+    store
+        .grant_api_key_permissions(
+            key.id(),
+            connection,
+            &crate::support::permissions(&[integration_engine::domain::Permission::Read]),
+        )
+        .await
+        .unwrap();
+    let subject = crate::support::authenticated(&store, &key).await;
+    assert_eq!(
+        store.authorize_read(&subject, connection).await,
+        Ok(connections_first(&store).await)
+    );
+}
+
+async fn connections_first(
+    store: &storage::PostgresStore,
+) -> integration_engine::domain::Connection {
+    store.list_connections().await.unwrap().remove(0)
 }
 
 /// Each case damages a fresh database's history, then checks that `migrate` rejects it before
@@ -1837,6 +1937,8 @@ fn migrate_cli_reports_versions_and_exit_codes() {
             "Applied migration 1.",
             "Applied migration 2.",
             "Applied migration 3.",
+            "Applied migration 4.",
+            "Applied migration 5.",
             "Database migrations are up to date."
         ]
     );
@@ -1906,7 +2008,7 @@ fn serve_and_doctor_only_read_the_history() {
         .unwrap();
     let before = runtime.block_on(history(&admin));
     for command in ["doctor", "serve"] {
-        check(command, "2 migration(s) are not applied");
+        check(command, "4 migration(s) are not applied");
     }
     assert_eq!(runtime.block_on(history(&admin)), before);
     assert!(!runtime.block_on(exists(&admin, "resource_states")));
@@ -1932,10 +2034,11 @@ async fn doctor_does_not_take_the_migration_lock() {
     migration::migrate(&db.config(PASSWORD), migration::embedded())
         .await
         .unwrap();
-    let mut extended = embedded(3);
+    // The next file after the embedded ones, so `doctor` still finds a valid history.
+    let mut extended = embedded(5);
     extended.push(custom(
-        4,
-        "SELECT pg_advisory_xact_lock_shared(4242); CREATE TABLE fourth_probe (id integer)",
+        6,
+        "SELECT pg_advisory_xact_lock_shared(4242); CREATE TABLE sixth_probe (id integer)",
     ));
     let gate = Gate::close(&db, GATE).await;
     let config = db.config(PASSWORD);
@@ -1963,5 +2066,5 @@ async fn doctor_does_not_take_the_migration_lock() {
     );
 
     gate.open().await;
-    assert_eq!(held.await.unwrap(), Ok(vec![4]));
+    assert_eq!(held.await.unwrap(), Ok(vec![6]));
 }

@@ -11,7 +11,9 @@
 | [phase-1.md](phase-1.md) | Phase 1 の実装ガイド。コードの読み順、接続先の制約、終了処理、結合試験の実装 |
 | [phase-1-record.md](phase-1-record.md) | Phase 1 の R1〜R3 の経緯、過去の検証結果、未検証事項と残存リスク、macOS の検証手順 |
 | [phase-2.md](phase-2.md) | データ永続化の承認済み契約と検証条件、Todoist API との最終照合事項 |
-| [phase-2-record.md](phase-2-record.md) | Phase 2 の実装・検証・レビュー・完了承認と引き継ぎの記録。Phase 2 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み。Git への最終反映は未完了 |
+| [phase-2-record.md](phase-2-record.md) | Phase 2 の実装・検証・レビュー・完了承認と引き継ぎの記録。Phase 2 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み。PR #4 で `main` にマージ済み |
+| [phase-3.md](phase-3.md) | API 認証・認可基盤の承認済み仕様（決定事項 D1〜D12 を反映）。Phase 3 は Completed。キーの形式、スキーマ、認可、管理 CLI、HTTP エラー契約、検証条件 |
+| [phase-3-record.md](phase-3-record.md) | Phase 3 の実装・検証の記録。設計判断、検証結果、未検証事項と残存リスク。独立レビュー R1、R1 の再レビュー（R2）、R2 の再レビュー（R3）、R3 の再レビュー（R4）、R4 の限定独立レビュー（R5）の指摘と修正・再検証。R5 の限定独立レビューの結果と、Windows の実機検証への引き継ぎ。Windows・Docker Compose の実機検証、CI の結果と完了承認。Phase 3 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み |
 
 ## 参照順
 
