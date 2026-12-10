@@ -107,7 +107,7 @@ Windows の停止試験（`shutdown::`）は、専用コンソールで起動し
 | Git Bash（Claude Code の Bash ツールを含む） | Ctrl+C を無視する属性を継承する場合がある。継承していれば停止試験は失敗する。失敗は FAIL として記録し、合格条件を変えず、検証の対象から除外しない | FAIL（Claude Code の Bash ツール） |
 | Ctrl+C を無視する属性を意図的に設定・解除した試験 | 原因を切り分ける診断。検証の回数に含めない | 設定すると FAIL、解除すると PASS |
 
-結果の詳細は [Phase 2 の記録](phase-2-record.md#windows-の-ctrlc-に関する既知の制約) を参照する。
+結果の詳細は [Phase 2 の記録](phase-2-record.md#windows-の-ctrlc-に関する既知の制約) を参照する。Phase 3 では、ユーザーの通常の PowerShell で停止試験 3 件と全 feature の試験 229 件が PASS した（[Phase 3 の記録](phase-3-record.md#windows-の実機検証)）。
 
 ## GitHub Actions
 
@@ -118,7 +118,7 @@ Windows の停止試験（`shutdown::`）は、専用コンソールで起動し
 | Rust checks | `ubuntu-24.04`、`macos-latest`、`windows-latest` で rustfmt、既定の Clippy、通常試験 |
 | PostgreSQL integration and process tests | `ubuntu-24.04` で PostgreSQL 18 を導入。Compose の静的検証、`postgres-tests` feature 付きの Clippy、結合・プロセス試験 |
 
-対象コミットと実行 URL を記録する。macOS・Windows の通常 CI と、各 OS での実 PostgreSQL を使う結合試験は個別に確認する。
+対象コミットと実行 URL を記録する。macOS・Windows の通常 CI と、各 OS での実 PostgreSQL を使う結合試験は個別に確認する。Phase 3 の CI の結果は [Phase 3 の記録](phase-3-record.md#github-actions-の検証) を参照する。
 
 ## 独立レビューと実機検証
 
@@ -127,7 +127,8 @@ Windows の停止試験（`shutdown::`）は、専用コンソールで起動し
 1. 承認済み設計、対象コミットまたは作業ツリー、合格条件、実行済みの試験をレビュー担当に渡す。
 2. 実装者から独立したレビューで、仕様との一致、公開境界、データ分離と原子性、エラー処理と復旧、試験の実効性を変更内容に応じて確認する。
 3. 指摘は [共通規約](../AGENTS.md#テストレビュー) の重要度に従って扱い、対応内容と根拠を記録する。修正した箇所を再検証する。
-4. OS 固有処理と運用境界は対象の実環境で検証する。Compose の実機確認ではローカル Docker context、専用プロジェクト・Volume・資格情報・ポートを使い、検証用に生成・所有したリソースだけを片付ける。準備や確認手順の実例は [Phase 1 の macOS 検証手順](phase-1-record.md#macos-の検証手順) を参照する。Phase 2 の環境別の結果と手順は [Phase 2 の記録](phase-2-record.md#残存する環境別検証の手順) にある。
+4. OS 固有処理と運用境界は対象の実環境で検証する。Compose の実機確認ではローカル Docker context、専用プロジェクト・Volume・資格情報・ポートを使い、検証用に生成・所有したリソースだけを片付ける。準備や確認手順の実例は [Phase 1 の macOS 検証手順](phase-1-record.md#macos-の検証手順) を参照する。Phase 2 の環境別の結果と手順は [Phase 2 の記録](phase-2-record.md#残存する環境別検証の手順) にある。Phase 3 の Docker Compose の実機検証の結果は [Phase 3 の記録](phase-3-record.md#docker-compose-の実機検証) にある。
+5. 別の OS の作業ツリーとファイルの指紋で同一性を確かめる場合は、改行を変換しない複製（`core.autocrlf=false`）を使う。改行を変換するチェックアウトでは CRLF になり、コードが同じでも指紋が一致しない（Phase 3 の E-1）。手順は [Phase 3 の Windows の実機検証への引き継ぎ](phase-3-record.md#windows-での手順) を参照する。
 
 | 判定 | 記録する状態 |
 | --- | --- |

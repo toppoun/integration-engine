@@ -23,7 +23,7 @@ IE はホスト上で単一プロセスの `ie` として実行する。Rust、T
 | [Security](../src/security/mod.rs) | Phase 3。API キーの生成・形式検証・SHA-256・定数時間比較・秘密の消去、認証済み主体の型 |
 | [Migration](../src/storage/migration.rs)・[Repository](../src/storage/store/mod.rs) | Phase 2。埋め込み Migration の適用と履歴確認、接続・取得状態・キャッシュの保存と参照。Phase 3 で API キーと権限の管理・認証・認可（[api_keys.rs](../src/storage/store/api_keys.rs)）を追加 |
 
-公開している API は認証不要のヘルスチェックに限る。Phase 2 の永続化層は実装済みで、ユーザーの完了承認を得ている。Phase 3 の認証・認可基盤は実装済みで、独立レビュー前である。認証の Middleware と認可の関数は、後続 Phase の業務 API が使う。外部サービス通信と、HTTP や通常の CLI からの業務データ操作は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md)、永続化の契約は [Phase 2 の詳細設計](phase-2.md)、認証・認可の契約は [Phase 3 の詳細設計](phase-3.md) を参照する。
+公開している API は認証不要のヘルスチェックに限る。Phase 2 の永続化層は実装済みで、ユーザーの完了承認を得ている。Phase 3 の認証・認可基盤は実装済みで、ユーザーの完了承認を得ている。認証の Middleware と認可の関数は、後続 Phase の業務 API が使う。外部サービス通信と、HTTP や通常の CLI からの業務データ操作は後続 Phase の範囲である。Phase 1 の接続制約とコードの読み順は [実装ガイド](phase-1.md)、永続化の契約は [Phase 2 の詳細設計](phase-2.md)、認証・認可の契約は [Phase 3 の詳細設計](phase-3.md) を参照する。
 
 ## 認証・認可（承認済みの設計方針）
 

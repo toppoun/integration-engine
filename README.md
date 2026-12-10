@@ -1,6 +1,6 @@
 # integration-engine
 
-Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。Phase 2 で DB スキーマの Migration と永続化層を追加し、ユーザーの完了承認を得ました。[Phase 2 の開発・検証記録](docs/phase-2-record.md#レビューと完了承認) Phase 3 で API キーによる認証・認可の基盤と管理 CLI `ie api-key` を実装し、独立レビュー R1 とその再レビューの指摘（R2）、R2 の再レビューの残存指摘（R3）、R3 の再レビューで報告された試験基盤の指摘（R4）、R4 の限定独立レビューで報告された試験基盤の指摘（R5）を修正し、R5 の限定独立レビューで macOS での独立レビューを終えました（Windows などの実機検証と最終承認の前）。[Phase 3 の開発・検証記録](docs/phase-3-record.md)
+Integration Engine（IE）は外部サービス連携を一元管理するバックエンドです。Phase 1 で実装した単一プロセスの `ie` は、ローカル PostgreSQL に接続し、CLI 診断と HTTP ヘルスチェックを提供します。Phase 2 で DB スキーマの Migration と永続化層を追加し、ユーザーの完了承認を得ました。[Phase 2 の開発・検証記録](docs/phase-2-record.md#レビューと完了承認) Phase 3 で API キーによる認証・認可の基盤と管理 CLI `ie api-key` を実装し、独立レビュー R1 とその再レビューの指摘（R2）、R2 の再レビューの残存指摘（R3）、R3 の再レビューで報告された試験基盤の指摘（R4）、R4 の限定独立レビューで報告された試験基盤の指摘（R5）を修正し、R5 の限定独立レビューで macOS での独立レビューを終えました。Windows・Docker Compose の実機と GitHub Actions で検証し、2026-12-10 にユーザーの完了承認を得ました。[Phase 3 の開発・検証記録](docs/phase-3-record.md#最終検証と完了承認)
 
 ## 開発環境
 
