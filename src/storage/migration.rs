@@ -38,6 +38,7 @@ use tokio::time::{Instant, timeout, timeout_at};
 use super::{
     ACQUIRE_TIMEOUT, DatabaseConfig, StorageError, classify,
     commit::{CommitOutcome, TransactionId, Unconfirmed, commit_outcome},
+    pooled::PooledConnection,
     session_continues, sqlstate,
 };
 
@@ -397,12 +398,13 @@ pub struct MigrationFailure {
 }
 
 /// Read-only check shared by `serve` and `doctor`: every migration of `migrator` is applied
-/// and the history holds nothing else. It never creates, changes or locks anything.
+/// and the history holds nothing else. It never creates, changes or locks anything. A pool
+/// whose `min_connections` is not 0 is refused with [`StorageError::PoolMinConnections`].
 pub async fn check_history(pool: &PgPool, migrator: &Migrator) -> Result<(), HistoryCheckError> {
     let migrations = supported(migrator).map_err(HistoryCheckError::Incompatible)?;
     let history = read_history_read_only(pool)
         .await
-        .map_err(|error| HistoryCheckError::Database(classify(error)))?
+        .map_err(HistoryCheckError::Database)?
         .ok_or(HistoryCheckError::Incompatible(HistoryError::MissingTable))?;
     complete(migrations, &history).map_err(HistoryCheckError::Incompatible)
 }
@@ -811,11 +813,17 @@ async fn read_history(conn: &mut PgConnection) -> Result<Option<Vec<AppliedRow>>
     ))
 }
 
-async fn read_history_read_only(pool: &PgPool) -> Result<Option<Vec<AppliedRow>>, sqlx::Error> {
+/// A pool whose `min_connections` is not 0 is refused, as by `PostgresStore::new` (R2-N02).
+async fn read_history_read_only(pool: &PgPool) -> Result<Option<Vec<AppliedRow>>, StorageError> {
+    let mut conn = PooledConnection::acquire(pool).await?;
     // The transaction mode makes PostgreSQL refuse any write from this check.
-    let mut tx = pool.begin_with("BEGIN READ ONLY").await?;
-    let history = read_history(&mut tx).await?;
-    tx.rollback().await?;
+    let mut tx = conn
+        .conn
+        .begin_with("BEGIN READ ONLY")
+        .await
+        .map_err(classify)?;
+    let history = read_history(&mut tx).await.map_err(classify)?;
+    tx.rollback().await.map_err(classify)?;
     Ok(history)
 }
 
@@ -1057,7 +1065,7 @@ mod tests {
     fn embedded_migrations_are_supported_and_platform_independent() {
         let migrations = supported(embedded()).unwrap();
         let versions: Vec<_> = migrations.iter().map(|m| m.version).collect();
-        assert_eq!(versions, [1, 2, 3]);
+        assert_eq!(versions, [1, 2, 3, 4, 5]);
         for migration in migrations {
             // SQLx checksums the bytes. A CRLF checkout would change every checksum.
             assert!(

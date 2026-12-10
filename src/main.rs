@@ -1,18 +1,17 @@
-use std::{process::ExitCode, thread, time::Instant};
+use std::{io, process::ExitCode, thread, time::Instant};
 
 use anyhow::{Context, Result};
-use clap::Parser;
 use integration_engine::{
     api,
-    cli::{self, Cli, Command},
+    cli::{self, Command, api_key::ApiKeyCommand},
     config::Config,
-    storage::{self, migration},
+    storage::{self, PostgresStore, migration},
 };
 use sqlx::PgPool;
 use tokio::{net::TcpListener, runtime::Builder, sync::oneshot, time::timeout};
 
 fn main() -> ExitCode {
-    let args = Cli::parse();
+    let args = cli::parse();
     match run(args.command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
@@ -27,6 +26,7 @@ enum Task {
     Serve(oneshot::Receiver<Instant>),
     Doctor,
     Migrate,
+    ApiKey(ApiKeyCommand),
 }
 
 fn run(command: Command) -> Result<()> {
@@ -34,6 +34,7 @@ fn run(command: Command) -> Result<()> {
         Command::Serve => Task::Serve(start_shutdown_watchdog()?),
         Command::Doctor => Task::Doctor,
         Command::Migrate => Task::Migrate,
+        Command::ApiKey(command) => Task::ApiKey(command),
     };
     let config = Config::load().context("configuration failed")?;
     cli::init_logging(&config)?;
@@ -46,6 +47,7 @@ fn run(command: Command) -> Result<()> {
             Task::Serve(shutdown) => run_server(config, shutdown).await,
             Task::Doctor => run_doctor(config).await,
             Task::Migrate => run_migrate(config).await,
+            Task::ApiKey(command) => run_api_key(config, command).await,
         }
     });
     // Application cleanup has its own deadline. Do not wait again for runtime tasks.
@@ -180,4 +182,24 @@ async fn run_migrate(config: Config) -> Result<()> {
             Err(anyhow::Error::new(failure.error).context("migration failed"))
         }
     }
+}
+
+/// Runs an `api-key` command on a database whose migration history matches this build, like
+/// `doctor`. The command's own error is reported before a failure to close the pool.
+async fn run_api_key(config: Config, command: ApiKeyCommand) -> Result<()> {
+    let pool = open_pool(&config).await?;
+    let result = match check_migrations(&pool).await {
+        Ok(()) => match PostgresStore::new(pool.clone()) {
+            Ok(store) => cli::api_key::run(&store, command, &mut io::stdout())
+                .await
+                .map_err(anyhow::Error::new),
+            Err(error) => {
+                Err(anyhow::Error::new(error).context("could not use the PostgreSQL pool"))
+            }
+        },
+        Err(error) => Err(error),
+    };
+    let closed = timeout(api::SHUTDOWN_TIMEOUT, pool.close()).await;
+    result?;
+    closed.context("timed out closing the PostgreSQL connection pool")
 }

@@ -5,7 +5,7 @@
 //! the PostgreSQL minimum. SQLx truncates sub-microsecond parts silently when it encodes, so
 //! these checks must run before a value reaches Storage.
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, SubsecRound, Timelike, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, SubsecRound, Timelike, Utc};
 
 use super::DomainError;
 
@@ -63,4 +63,49 @@ pub(crate) fn check_optional_utc(
         check_utc(field, value)?;
     }
     Ok(())
+}
+
+/// Accepts a UTC instant that passes [`check_utc`] and that RFC 3339 can show in UTC: its year
+/// in UTC has four digits, 0000 to 9999. API key times are printed in this form. A time with an
+/// offset can lie in range locally and outside it in UTC. Other values keep [`check_utc`].
+pub fn check_rfc3339_utc(
+    field: &'static str,
+    value: DateTime<Utc>,
+) -> Result<DateTime<Utc>, DomainError> {
+    check_utc(field, value)?;
+    if !(0..=9999).contains(&value.year()) {
+        return Err(DomainError::Rfc3339Year(field));
+    }
+    Ok(value)
+}
+
+pub(crate) fn check_optional_rfc3339_utc(
+    field: &'static str,
+    value: Option<DateTime<Utc>>,
+) -> Result<(), DomainError> {
+    if let Some(value) = value {
+        check_rfc3339_utc(field, value)?;
+    }
+    Ok(())
+}
+
+/// The most fractional second digits chrono reads. It ignores any further digits instead of
+/// rejecting them, which would round the value silently.
+const MAX_FRACTION_DIGITS: usize = 9;
+
+/// Parses an RFC 3339 date and time from outside IE as a UTC instant that `TIMESTAMPTZ(6)`
+/// stores exactly. A fraction of more than nine digits is rejected before chrono sees it, and
+/// the result must pass [`check_utc`]: no sub-microsecond part and no leap second.
+pub fn parse_rfc3339_utc(field: &'static str, text: &str) -> Result<DateTime<Utc>, DomainError> {
+    // RFC 3339 has at most one '.', which starts the fraction of the seconds.
+    if let Some((_, fraction)) = text.split_once('.') {
+        let digits = fraction.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > MAX_FRACTION_DIGITS {
+            return Err(DomainError::FractionDigits(field));
+        }
+    }
+    let value = DateTime::parse_from_rfc3339(text)
+        .map_err(|_| DomainError::Rfc3339(field))?
+        .to_utc();
+    check_utc(field, value)
 }

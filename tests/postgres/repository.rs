@@ -895,7 +895,8 @@ async fn an_unconfirmed_commit_is_unknown_and_is_not_retried() {
         .await
         .unwrap();
     let admin = configure_unreachable_standby(&mut db, admin).await;
-    let store = PostgresStore::new(storage::connect(&db.config(PASSWORD), 4).await.unwrap());
+    let store =
+        PostgresStore::new(storage::connect(&db.config(PASSWORD), 4).await.unwrap()).unwrap();
     let id = connect(&store, "Personal").await.id();
     // Only the transaction that writes this project waits for the standby.
     execute(
@@ -939,7 +940,7 @@ async fn an_unconfirmed_commit_is_unknown_and_is_not_retried() {
 async fn single_connection_store(db: &Cluster) -> (PostgresStore, PgPool, PgPool) {
     let (_, admin) = migrated(db).await;
     let pool = storage::connect(&db.config(PASSWORD), 1).await.unwrap();
-    (PostgresStore::new(pool.clone()), pool, admin)
+    (PostgresStore::new(pool.clone()).unwrap(), pool, admin)
 }
 
 async fn backend_pid(pool: &PgPool) -> i32 {

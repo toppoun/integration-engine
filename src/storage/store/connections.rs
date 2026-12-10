@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
@@ -7,6 +8,8 @@ use super::{
 use crate::domain::{Connection, ConnectionId, time};
 
 const TABLE: &str = "connections";
+const SELECT_ONE: &str = "SELECT connection_id, provider, display_name, created_at, updated_at \
+     FROM connections WHERE connection_id = $1";
 
 #[derive(sqlx::FromRow)]
 struct ConnectionRow {
@@ -75,14 +78,11 @@ impl PostgresStore {
     }
 
     pub async fn get_connection(&self, id: ConnectionId) -> Result<Option<Connection>, StoreError> {
-        let row: Option<ConnectionRow> = sqlx::query_as(
-            "SELECT connection_id, provider, display_name, created_at, updated_at \
-                 FROM connections WHERE connection_id = $1",
-        )
-        .bind(id.as_uuid())
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(StoreError::read(TABLE))?;
+        let row: Option<ConnectionRow> = sqlx::query_as(SELECT_ONE)
+            .bind(id.as_uuid())
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(StoreError::read(TABLE))?;
         row.map(Connection::try_from).transpose()
     }
 
@@ -137,4 +137,17 @@ impl PostgresStore {
         let sent = send_commit(tx, pending).await?;
         finish_commit(&mut conn, sent).await
     }
+}
+
+/// Reads a connection inside the caller's transaction.
+pub(super) async fn read(
+    conn: &mut PgConnection,
+    id: ConnectionId,
+) -> Result<Option<Connection>, StoreError> {
+    let row: Option<ConnectionRow> = sqlx::query_as(SELECT_ONE)
+        .bind(id.as_uuid())
+        .fetch_optional(conn)
+        .await
+        .map_err(StoreError::read(TABLE))?;
+    row.map(Connection::try_from).transpose()
 }

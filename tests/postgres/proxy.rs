@@ -50,6 +50,10 @@ struct Responses {
     statement_faults: Mutex<Vec<(&'static str, StatementFault)>>,
     /// The SQL of every statement a client ran through the proxy, in order.
     statements: Mutex<Vec<String>>,
+    /// Armed by [`Proxy::stall_next_return_ping`].
+    return_ping_fault: AtomicBool,
+    /// How many pings clients sent through the proxy.
+    pings: AtomicUsize,
 }
 
 #[derive(Default)]
@@ -91,6 +95,9 @@ pub enum StatementFault {
     /// transaction and answers with the tag `ROLLBACK`, as it answers `COMMIT` for a transaction
     /// that failed.
     Rollback,
+    /// Forwards the statement, then closes the connection. PostgreSQL receives the statement
+    /// and runs it; the client never gets the answer.
+    CloseAfter,
 }
 
 /// `CommandComplete` for `COMMIT`: type, length (counting itself), tag.
@@ -205,6 +212,29 @@ impl Proxy {
         !self.responses.statement_faults.lock().unwrap().is_empty()
     }
 
+    /// Holds every response of the connection that sends the next return ping, until
+    /// `resume_responses` or `disable`. SQLx pings a pooled connection, with a `Sync` that
+    /// follows no other extended-protocol message, when the connection goes back to the pool and
+    /// again when the pool hands it out from its idle connections. The return ping is the first
+    /// ping after a statement; the ping of a handout follows the return ping.
+    pub fn stall_next_return_ping(&self) {
+        let armed = self
+            .responses
+            .return_ping_fault
+            .swap(true, Ordering::SeqCst);
+        assert!(!armed, "a return ping fault is already armed");
+    }
+
+    /// Whether the armed return ping fault has not met a return ping yet.
+    pub fn return_ping_fault_pending(&self) -> bool {
+        self.responses.return_ping_fault.load(Ordering::SeqCst)
+    }
+
+    /// How many pings clients sent through the proxy.
+    pub fn pings(&self) -> usize {
+        self.responses.pings.load(Ordering::SeqCst)
+    }
+
     /// How many statements starting with `prefix` clients ran through the proxy.
     pub fn executed(&self, prefix: &str) -> usize {
         self.responses
@@ -293,10 +323,25 @@ impl Responses {
 
         // Statement names to SQL, from `Parse`, so that a `Bind` can be matched.
         let mut prepared = HashMap::new();
+        // The type of the previous message, and whether it was a ping.
+        let mut previous = None;
+        let mut previous_ping = false;
         loop {
             let Some(message) = read_message(&mut from)? else {
                 return Ok(());
             };
+            // In the extended protocol a `Sync` ends a batch of `Parse`, `Bind`, `Describe`,
+            // `Execute`, `Close` or `Flush` messages. A `Sync` after anything else is a ping.
+            let ping = message[0] == b'S'
+                && !matches!(previous, Some(b'P' | b'B' | b'D' | b'E' | b'C' | b'H'));
+            if ping {
+                self.pings.fetch_add(1, Ordering::SeqCst);
+                if !previous_ping && self.return_ping_fault.swap(false, Ordering::SeqCst) {
+                    stalled.store(true, Ordering::SeqCst);
+                }
+            }
+            previous = Some(message[0]);
+            previous_ping = ping;
             let body = &message[5..];
             let statement = match message[0] {
                 b'Q' => Some(text(c_string(body).0)),
@@ -317,6 +362,10 @@ impl Responses {
                 match fault {
                     None => {}
                     Some(StatementFault::Close) => return into.flush(),
+                    Some(StatementFault::CloseAfter) => {
+                        into.write_all(&message)?;
+                        return into.flush();
+                    }
                     Some(StatementFault::StallResponses) => stalled.store(true, Ordering::SeqCst),
                     Some(StatementFault::Rollback) => {
                         assert_eq!(message[0], b'Q', "COMMIT was not a simple query");
