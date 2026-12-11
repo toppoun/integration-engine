@@ -40,6 +40,7 @@ cargo run --locked -- doctor
 | `IE_DATABASE_MAX_CONNECTIONS` | `5` | `1`–`100` |
 | `IE_LOG_LEVEL` | `info` | `off`、`error`、`warn`、`info`、`debug`、`trace` |
 | `IE_LOG_FORMAT` | `text` | `text` または `json` |
+| `IE_HTTP_MAX_CONCURRENT_REQUESTS` | `16` | `1`–`128`。外部サービスへの同時 HTTP 通信数の上限（IE 全体）。起動時に検証し、再起動で反映する。Phase 4 では読み込みと検証だけで、`serve` での利用は Phase 6 から |
 
 `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` は Compose の DB 初期化に使います。`POSTGRES_PORT` はホスト側のポートです。変更する場合は `IE_DATABASE_URL` も合わせて変更します。URL 内のユーザー名・パスワードに予約文字を使う場合はパーセントエンコードしてください。
 

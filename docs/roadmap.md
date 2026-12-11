@@ -7,8 +7,8 @@
 | 0 | 基本設計 | [基本方針](architecture.md) を文書化 |
 | 1 | バックエンド基盤 | Completed。ユーザー完了承認済み |
 | 2 | データ永続化 | Completed。ユーザー完了承認済み。PR #4 で `main` にマージ済み |
-| 3 | API 認証・認可基盤 | Completed。2026-12-10 にユーザー完了承認済み。Git への最終反映は未完了 |
-| 4 | HTTP 通信基盤・Todoist Provider | 計画 |
+| 3 | API 認証・認可基盤 | Completed。2026-12-10 にユーザー完了承認済み。PR #5 で `main` にマージ済み（マージコミット `ccebd980d00fcdca6e02f917a42025be245b5faa`、2026-12-10） |
+| 4 | HTTP 通信基盤・Todoist Provider | 実装中。[詳細仕様](phase-4.md) は Approved（2026-12-11、P-15）。Phase 4A は独立レビューと再レビュー R2 の指摘、R2 対応後の追加修正、B-1（選択肢 (b)）に対応済み。再レビュー R3 で CI 実行候補として承認され（新規の指摘は文書の Low 1 件で訂正済み）、3 OS の CI の確認と、ユーザーによる主要コードの理解確認・最終承認を待つ。[記録](phase-4-record.md) · [事前調査](phase-4-research.md) |
 | 5 | OAuth・接続管理 | 計画 |
 | 6 | Refresh 処理 | 計画 |
 | 7 | データ参照 API・CLI | 計画 |

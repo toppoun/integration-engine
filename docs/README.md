@@ -13,7 +13,10 @@
 | [phase-2.md](phase-2.md) | データ永続化の承認済み契約と検証条件、Todoist API との最終照合事項 |
 | [phase-2-record.md](phase-2-record.md) | Phase 2 の実装・検証・レビュー・完了承認と引き継ぎの記録。Phase 2 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み。PR #4 で `main` にマージ済み |
 | [phase-3.md](phase-3.md) | API 認証・認可基盤の承認済み仕様（決定事項 D1〜D12 を反映）。Phase 3 は Completed。キーの形式、スキーマ、認可、管理 CLI、HTTP エラー契約、検証条件 |
-| [phase-3-record.md](phase-3-record.md) | Phase 3 の実装・検証の記録。設計判断、検証結果、未検証事項と残存リスク。独立レビュー R1、R1 の再レビュー（R2）、R2 の再レビュー（R3）、R3 の再レビュー（R4）、R4 の限定独立レビュー（R5）の指摘と修正・再検証。R5 の限定独立レビューの結果と、Windows の実機検証への引き継ぎ。Windows・Docker Compose の実機検証、CI の結果と完了承認。Phase 3 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み |
+| [phase-3-record.md](phase-3-record.md) | Phase 3 の実装・検証の記録。設計判断、検証結果、未検証事項と残存リスク。独立レビュー R1、R1 の再レビュー（R2）、R2 の再レビュー（R3）、R3 の再レビュー（R4）、R4 の限定独立レビュー（R5）の指摘と修正・再検証。R5 の限定独立レビューの結果と、Windows の実機検証への引き継ぎ。Windows・Docker Compose の実機検証、CI の結果と完了承認。Phase 3 は Completed。Ubuntu ネイティブは NOT RUN で、完了条件からの除外を承認済み。PR #5 で `main` にマージ済み |
+| [phase-4-research.md](phase-4-research.md) | Phase 4 の事前調査の記録（2026-12-11）。reqwest・Todoist API v1・公式 SDK の公式資料から確認した事実、未確認事項、設計候補の比較。推奨案は [Phase 4 の詳細仕様](phase-4.md) の承認済み事項が優先する |
+| [phase-4.md](phase-4.md) | HTTP 通信基盤・Todoist Provider の詳細仕様（Approved、2026-12-11 に P-15 承認。最終レビュー指摘 F-1〜F-4 と、4A の独立レビュー・再レビュー R2 への対応（契約は変えない）、B-1、再レビュー R3 の Low（文書の訂正）を反映）。承認済み事項と追加判断 P-1〜P-14・Q-1〜Q-13・N-1〜N-3、Transport（送信直前のレート制限、429 のクールダウン、状態の回収、エラーの分類）・外部トークン・Config・Provider の詳細案、エラーコード、試験と負荷試験、実装区分 4A〜4D、承認済み 30 項目の反映先 |
+| [phase-4-record.md](phase-4-record.md) | Phase 4 の承認・実装開始の指示・実装と検証の記録。Phase 4A（Transport・外部トークン・Config）の実装と検証結果、独立レビュー（H1〜L3）・再レビュー R2（R2-H1・R2-M1・R2-L1）・R2 対応後の追加修正・B-1 への対応と再検証、再レビュー R3 の結果と CI 実行候補の確定（コードの指紋、最終検証）、未検証事項と残存リスク |
 
 ## 参照順
 

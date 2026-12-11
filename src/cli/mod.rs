@@ -9,6 +9,7 @@ use clap::{
     error::{ContextKind, ErrorKind},
 };
 use thiserror::Error;
+use tracing::level_filters::LevelFilter;
 use tracing_subscriber::{Layer, filter::Targets, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{
@@ -109,9 +110,7 @@ pub fn usage_error(error: &clap::Error) -> String {
 pub struct LoggingError;
 
 pub fn init_logging(config: &Config) -> Result<(), LoggingError> {
-    let targets = Targets::new()
-        .with_target("ie", config.log_level)
-        .with_target("integration_engine", config.log_level);
+    let targets = log_targets(config.log_level);
     let layer = tracing_subscriber::fmt::layer().with_writer(std::io::stderr);
     let registry = tracing_subscriber::registry();
     match config.log_format {
@@ -119,6 +118,14 @@ pub fn init_logging(config: &Config) -> Result<(), LoggingError> {
         LogFormat::Json => registry.with(layer.json().with_filter(targets)).try_init(),
     }
     .map_err(|_| LoggingError)
+}
+
+/// The log records kept: IE's own, up to `level`. Every other target is left out, the
+/// dependencies' included (`hyper_util` logs the hosts it connects to at DEBUG and TRACE).
+pub(crate) fn log_targets(level: LevelFilter) -> Targets {
+    Targets::new()
+        .with_target("ie", level)
+        .with_target("integration_engine", level)
 }
 
 #[cfg(test)]

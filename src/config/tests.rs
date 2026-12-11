@@ -23,6 +23,7 @@ fn defaults() {
     assert_eq!(config.database_max_connections, 5);
     assert_eq!(config.log_level, LevelFilter::INFO);
     assert_eq!(config.log_format, LogFormat::Text);
+    assert_eq!(config.http_max_concurrent_requests.get(), 16);
 }
 
 #[test]
@@ -31,7 +32,10 @@ fn os_overrides_dotenv_and_dotenv_overrides_defaults() {
     let path = dir.path().join(".env");
     fs::write(
         &path,
-        format!("{DATABASE_URL}={DEV_URL}\n{HOST}=::1\n{PORT}=8000\n{LOG_FORMAT}=json\n"),
+        format!(
+            "{DATABASE_URL}={DEV_URL}\n{HOST}=::1\n{PORT}=8000\n{LOG_FORMAT}=json\n\
+             {HTTP_MAX_CONCURRENT_REQUESTS}=32\n"
+        ),
     )
     .unwrap();
     let dotenv = read_dotenv(&path).unwrap();
@@ -40,6 +44,12 @@ fn os_overrides_dotenv_and_dotenv_overrides_defaults() {
     assert_eq!(config.listen_addr, "[::1]:8123".parse().unwrap());
     assert_eq!(config.log_format, LogFormat::Json);
     assert_eq!(config.log_level, LevelFilter::INFO);
+    assert_eq!(config.http_max_concurrent_requests.get(), 32);
+    let config = Config::from_sources(&dotenv, |name| {
+        Ok((name == HTTP_MAX_CONCURRENT_REQUESTS).then(|| "64".into()))
+    })
+    .unwrap();
+    assert_eq!(config.http_max_concurrent_requests.get(), 64);
 
     let err =
         Config::from_sources(&dotenv, |name| Ok((name == PORT).then(String::new))).unwrap_err();
@@ -74,6 +84,13 @@ fn invalid_values_are_rejected() {
         (MAX_CONNECTIONS, "many"),
         (LOG_LEVEL, "verbose"),
         (LOG_FORMAT, "xml"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, ""),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "0"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "129"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "-1"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "16.0"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "4294967296"),
+        (HTTP_MAX_CONCURRENT_REQUESTS, "sixteen"),
     ] {
         assert!(
             matches!(config_with(key, value), Err(ConfigError::Invalid { key: found, .. }) if found == key),
@@ -89,6 +106,19 @@ fn pool_size_accepts_both_limits() {
             config_with(MAX_CONNECTIONS, input)
                 .unwrap()
                 .database_max_connections,
+            expected
+        );
+    }
+}
+
+#[test]
+fn concurrent_requests_accept_both_limits() {
+    for (input, expected) in [("1", 1), ("128", 128), ("016", 16)] {
+        assert_eq!(
+            config_with(HTTP_MAX_CONCURRENT_REQUESTS, input)
+                .unwrap()
+                .http_max_concurrent_requests
+                .get(),
             expected
         );
     }
