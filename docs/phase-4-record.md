@@ -6,12 +6,12 @@
 | --- | --- |
 | 設計承認 | 2026-12-11 にユーザーが P-15（[詳細仕様](phase-4.md) の［案］全体）を承認した。同時に、最終レビュー指摘 F-1〜F-4 の反映を指示した。F-1〜F-4 を反映し、詳細仕様を **Approved** として確定した（[変更履歴 16.0](phase-4.md#160-改訂-4-から確定版への変更f-1f-42026-12-11)）。既存の承認事項（P-1〜P-14、Q-1〜Q-13、N-1〜N-3）は変更していない |
 | 実装開始 | 2026-12-11 にユーザーの「Phase 4A 実装開始」の指示で開始。実装者は Claude Code（Claude Opus）。`main` の `ccebd980d00fcdca6e02f917a42025be245b5faa`（Phase 3 の PR #5 のマージコミット）から `phase-4/4a-transport` を作成し、未コミットの文書の変更を引き継いだ |
-| 実装・検証（4A） | 2026-12-11 に実装し、macOS で検証した（エージェント環境）。結果は [4A の検証結果](#4a-の検証結果) を参照。3 OS の CI、Windows 実機は NOT RUN<br>2026-12-11 追記: 独立再レビュー R3 の後、ユーザーが CI 実行候補化を承認した。最終検証は [R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補) を参照。3 OS の CI は、この記録を含むコミットで実行する（結果は作業報告と次の記録で示す） |
+| 実装・検証（4A） | 2026-12-11 に実装し、macOS で検証した（エージェント環境）。結果は [4A の検証結果](#4a-の検証結果) を参照。3 OS の CI、Windows 実機は NOT RUN<br>2026-12-11 追記: 独立再レビュー R3 の後、ユーザーが CI 実行候補化を承認した。最終検証は [R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補) を参照。3 OS の CI は、この記録を含むコミットで実行する（結果は作業報告と次の記録で示す）<br>2026-12-11 追記: `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c` の CI で全 4 ジョブが成功し、4A の実装・独立レビュー・CI の終了条件を満たした（[CI の結果](#4a-の-ci-の結果と終了条件)） |
 | 4B〜4D | 未着手。ユーザーの指示により、4A の実装とローカル検証の後にユーザーのレビューを受け、4B 以降には進まない |
 | 独立レビュー | 2026-12-11 に実施（Critical 0、High 1、Medium 2、Low 3）。ユーザーの指示で全件（H1・M1・M2・L1・L2・L3）に対応し、A-1〜A-3 を採用して文書に反映し、再検証した（[独立レビューへの対応](#4a-の独立レビューへの対応)）。同日の独立再レビュー R2 では 5 件が RESOLVED、H1 が PARTIALLY RESOLVED で、新たな指摘 R2-H1・R2-M1・R2-L1 に全件対応し、再検証した（[R2 への対応](#4a-の独立再レビュー-r2-への対応)）。ユーザーは R2 の修正方針・`Timed<T>`・期限の保証の明確化を承認し、期限の後の応答の再試行の判定について追加修正を指示した。対応して再検証した（[追加修正](#4a-の-r2-対応後の追加修正)）。追加修正で報告した B-1 は、ユーザーの判断で選択肢 (b)（`StopReason::NonRetryableStatus`）を実装し、再検証した（[B-1 の対応](#4a-の-b-1-の対応)）。独立再レビュー R3（2026-12-11）は、前回までの指摘をすべて RESOLVED とし、新規の指摘は Low 1 件（文書の記述差）で、3 OS の CI の実行候補として承認可能と判定した。Low は文書を訂正した（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)） |
 | ユーザーによる主要コードの理解確認 | 未実施 |
 | ユーザーによる最終承認 | 未実施。Phase 4 は実装中 |
-| Git への反映 | 未実施。変更はすべて作業ツリーにあり、コミット・push・PR 作成・マージはしていない（ユーザーの指示で禁止）<br>2026-12-11 追記: ユーザーの指示（「Phase 4A CI 実行候補の確定」）で、Phase 4A の変更をコミットし、`origin/phase-4/4a-transport` に通常の push を行う。force push と `main` へのマージはしない。コミット SHA は、そのコミットに含まれる本書には書けないため、作業報告と次の記録で示す（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)） |
+| Git への反映 | 未実施。変更はすべて作業ツリーにあり、コミット・push・PR 作成・マージはしていない（ユーザーの指示で禁止）<br>2026-12-11 追記: ユーザーの指示（「Phase 4A CI 実行候補の確定」）で、Phase 4A の変更をコミットし、`origin/phase-4/4a-transport` に通常の push を行う。force push と `main` へのマージはしない。コミット SHA は、そのコミットに含まれる本書には書けないため、作業報告と次の記録で示す（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)）<br>2026-12-11 追記: `77f5ed6`（Phase 2・3 の記録の追記）と `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c`（Phase 4A）をコミットし、`origin/phase-4/4a-transport` に push した（新規のブランチ、通常の push）。CI の結果の記録は文書だけのコミットとして続けて push する。`main` へのマージ、PR の作成はしていない（[CI の結果](#4a-の-ci-の結果と終了条件)） |
 
 ## 4A の依存関係
 
@@ -951,3 +951,53 @@ git ls-files -z --cached --others --exclude-standard -- src tests migrations bui
 - R2h のログの差は試験で検出しない（[B-1 の対応](#4a-の-b-1-の対応)）。
 - 秘密情報の試験の最初の失敗の報告の回は、生ログがなく直接の確認は BLOCKED（集計の誤りと判断）。
 - Phase 4A の完了承認、ユーザーによる主要コードの理解確認は未実施。4B 以降は未着手。
+
+## 4A の CI の結果と終了条件
+
+2026-12-11 のユーザーの指示（「Phase 4A CI 実行候補の確定」）で、Phase 4A をコミットし、push し、CI を確認した。ユーザーは CI の成功を確認し、この記録の追記を指示した。
+
+### 検証対象
+
+| 項目 | 内容 |
+| --- | --- |
+| コミット | `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c`（feat: implement shared HTTP transport and external token handling。親は `77f5ed6`） |
+| 直前のコミット | `77f5ed6`（docs: record the merges of the persistence and auth phases。親は `ccebd980d00fcdca6e02f917a42025be245b5faa`）。Phase 2・3 の記録の追記だけ |
+| ブランチ | `origin/phase-4/4a-transport`（新規のブランチ、通常の push。force push なし） |
+| コードの指紋 | `5ee686418458adc306e8654148901bb37cf6c29129f96ff422e37cf2409ed0fa`（77 ファイル。[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補) の方法）。コミットの後、Git の blob から計算し直して同じ値だった |
+| R3 の対象との一致 | 77 ファイルすべてが R3 のスナップショット（`after.json`、SHA-256 `d73c2b9f…`）の値と一致する。R3 の後の変更は文書（`docs/phase-4.md`・`docs/phase-4-record.md`・`docs/README.md`・`docs/roadmap.md` の R3 の Low の訂正と記録）だけ |
+
+### CI の結果
+
+[CI #48767858687](https://github.com/toppoun/integration-engine/actions/runs/48767858687)（push、`b3ab1cc`、2026-12-11 10:52〜10:56 UTC）。全体の判定は success。
+
+| ジョブ | 内容 | 結果 |
+| --- | --- | --- |
+| [Rust checks (macos-latest)](https://github.com/toppoun/integration-engine/actions/runs/48767858687/job/149924079235) | fmt、Clippy、`cargo test --locked` | success |
+| [Rust checks (windows-latest)](https://github.com/toppoun/integration-engine/actions/runs/48767858687/job/149924079404) | fmt、Clippy、`cargo test --locked` | success |
+| [Rust checks (ubuntu-24.04)](https://github.com/toppoun/integration-engine/actions/runs/48767858687/job/149924078787) | fmt、Clippy、`cargo test --locked` | success |
+| [PostgreSQL integration and process tests (Ubuntu)](https://github.com/toppoun/integration-engine/actions/runs/48767858687/job/149924079295) | PostgreSQL 18 の結合試験・プロセスの試験 | success |
+
+- 確認したのは、GitHub の公開 API で得たジョブ単位・ステップ単位の判定（すべて success）だけである。
+- **各 OS の試験件数とログ本文は未確認**。ログの取得には認証が必要で（API は 403）、GitHub CLI は未ログインだった。試験件数（ローカルではライブラリ 194 件、CLI 11 件、PostgreSQL 140 件）が各 OS で同じであることは確かめていない。
+
+### 終了条件との照合
+
+| 条件 | 根拠 | 判定 |
+| --- | --- | --- |
+| 実装（詳細仕様 13 章の 4A の実装対象） | Transport、外部トークン、Config の同時通信数、`.env.example` とルート README の設定表 | 満たした |
+| 4A の試験が 3 OS の CI で PASS（13 章の 4A の終了条件） | 上の CI の macOS・Windows・Ubuntu のジョブが success（件数は未確認） | 満たした |
+| `cargo tree -d` で hyper・rustls・tokio-rustls が各 1 バージョン（13 章） | 最終検証で hyper 1.13.0・rustls 0.23.48・tokio-rustls 0.26.6 が各 1 版 | 満たした |
+| 独立レビュー（Critical・High の解消） | R3 で前回までの指摘をすべて RESOLVED、新規は Low 1 件で、文書を訂正した | 満たした |
+| ユーザーによる主要コードの理解確認 | — | **未完了** |
+| ユーザーによる最終承認（Phase 4A の完了承認） | — | **未完了** |
+
+4A の実装・独立レビュー・CI の終了条件は満たした。ユーザーによる主要コードの理解確認と最終承認は未完了で、Phase 4 は実装中のままである。4B 以降には進んでいない。
+
+### 残存リスク（CI の時点）
+
+- 各 OS の CI の試験件数とログ本文は未確認（上記）。
+- 期限の後の応答の試験は、試験の仕掛け（`deadline::late`）でスレッドを止めて再現したもので、実ネットワークの遅延ではない。
+- R2h（再試行の判定が全体の期限を使わない欠陥）で生じるログの差は、試験で検出しない（[B-1 の対応](#4a-の-b-1-の対応)）。
+- 秘密情報の試験の最初の失敗の報告の回は、生ログがなく直接の確認は BLOCKED（集計の誤りと判断。R3 も同じ判断を支持）。
+- 推移依存の base64 の 2 版の重複（A-3）は残す。
+- Windows・macOS の実機での通常試験と負荷試験 S1〜S11 は、4D の範囲で未実施。
