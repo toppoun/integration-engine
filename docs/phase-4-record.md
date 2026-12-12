@@ -1001,3 +1001,24 @@ git ls-files -z --cached --others --exclude-standard -- src tests migrations bui
 - 秘密情報の試験の最初の失敗の報告の回は、生ログがなく直接の確認は BLOCKED（集計の誤りと判断。R3 も同じ判断を支持）。
 - 推移依存の base64 の 2 版の重複（A-3）は残す。
 - Windows・macOS の実機での通常試験と負荷試験 S1〜S11 は、4D の範囲で未実施。
+
+## コード読解ガイド確認後の記述訂正（2026-12-12）
+
+`phase-4/4a-transport` の作業ツリー（HEAD `81cb6677fe3a80533a7ddd990bc9b7368839bc29`）で、状態回収中の Arc の解放に関する説明と、キャッシュ置換の `replace_todoist_tasks`・`replace_todoist_projects` の Rustdoc を訂正した。[開発・検証手順](development.md#コードガイドの作成と更新) にコードガイドを作成・更新する工程と Mermaid・リンクの検証手順を追加した。
+
+[コードの指紋](#コードの指紋) の77ファイルを対象に、Windows の PowerShell で、CI 対象 `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c` の Git blob と、CRLF を LF にそろえた作業ツリーを比較した。CI 対象の77件は記録済みの個別 SHA-256 と一致した。差分のある2件は、対象関数の直前の `///` ブロックだけを両側から除いて比較し、残りのバイトが一致した。
+
+| 対象 | SHA-256 |
+| --- | --- |
+| レビュー・CI 対象の指紋 | `5ee686418458adc306e8654148901bb37cf6c29129f96ff422e37cf2409ed0fa` |
+| 訂正後の指紋 | `630b14bf6154c86f911bfdf6c465ca16e58a46edc1ce617f7c816d5fb92d856a` |
+| 訂正後の `src/storage/store/todoist_projects.rs` | `d6fc906c933700e0ce94791b940723e4be9d2e9d3eaa7593ed659f6fbae3a2a6` |
+| 訂正後の `src/storage/store/todoist_tasks.rs` | `875a2d00e938c1ac98e347a93aeadb274a9c0c4f341abf5922b33a6fed91a7ef` |
+
+| 検証 | 結果 |
+| --- | --- |
+| 指紋の対象77件と Rustdoc の差分を照合 | PASS。75件は同一、差分のある2件は対象関数の Rustdoc のみ |
+| `git diff --check`、`cargo fmt --all --check`（Rust 1.100.1） | PASS |
+| `cargo rustdoc --locked --offline --lib -- -D rustdoc::broken_intra_doc_links` | PASS。変更対象外の公開 Rustdoc から非公開項目へのリンクに警告2件 |
+| コードガイドと関連 Markdown の Mermaid・ローカルリンク | PASS。10文書を対象に Mermaid 11.12.2 で31図を構文解析し、ローカルリンク220件のパスと見出しアンカーを照合 |
+| 製品動作試験・GitHub 上での描画 | NOT RUN |
