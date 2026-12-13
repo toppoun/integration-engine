@@ -128,7 +128,12 @@ fn restore_all(rows: Vec<ProjectRow>) -> Result<Vec<TodoistProject>, StoreError>
 impl PostgresStore {
     /// Replaces every cached project of the connection with a complete, validated retrieval,
     /// and records the retrieval as successful in the same transaction. An empty slice is a
-    /// valid retrieval of zero projects. On any failure the previous data and state remain.
+    /// valid retrieval of zero projects.
+    ///
+    /// A failure before `COMMIT` or [`StoreError::CommitRejected`] leaves the replacement and
+    /// the success record unapplied. [`StoreError::CommitAppliedWithError`] means PostgreSQL
+    /// confirmed both changes were applied after `COMMIT` returned an error.
+    /// [`StoreError::CommitOutcomeUnknown`] means both changes may have been applied.
     pub async fn replace_todoist_projects(
         &self,
         id: ConnectionId,

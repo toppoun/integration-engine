@@ -10,7 +10,10 @@ use std::{
 use thiserror::Error;
 use tracing::level_filters::LevelFilter;
 
-use crate::storage::{DatabaseConfig, MAX_POOL_CONNECTIONS, SQLX_PG_ENV};
+use crate::{
+    storage::{DatabaseConfig, MAX_POOL_CONNECTIONS, SQLX_PG_ENV},
+    transport::MaxConcurrentRequests,
+};
 
 const HOST: &str = "IE_SERVER_HOST";
 const PORT: &str = "IE_SERVER_PORT";
@@ -18,6 +21,7 @@ const DATABASE_URL: &str = "IE_DATABASE_URL";
 const MAX_CONNECTIONS: &str = "IE_DATABASE_MAX_CONNECTIONS";
 const LOG_LEVEL: &str = "IE_LOG_LEVEL";
 const LOG_FORMAT: &str = "IE_LOG_FORMAT";
+const HTTP_MAX_CONCURRENT_REQUESTS: &str = "IE_HTTP_MAX_CONCURRENT_REQUESTS";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LogFormat {
@@ -31,6 +35,8 @@ pub struct Config {
     pub log_level: LevelFilter,
     pub log_format: LogFormat,
     pub database: DatabaseConfig,
+    /// Read and checked at startup; `serve` does not use it until Phase 6.
+    pub http_max_concurrent_requests: MaxConcurrentRequests,
 }
 
 impl Debug for Config {
@@ -41,6 +47,10 @@ impl Debug for Config {
             .field("log_level", &self.log_level)
             .field("log_format", &self.log_format)
             .field("database", &self.database)
+            .field(
+                "http_max_concurrent_requests",
+                &self.http_max_concurrent_requests,
+            )
             .finish()
     }
 }
@@ -133,6 +143,19 @@ impl Config {
             Some("json") => LogFormat::Json,
             Some(_) => return Err(invalid(LOG_FORMAT, "text or json")),
         };
+        let http_max_concurrent_requests = match value(HTTP_MAX_CONCURRENT_REQUESTS)? {
+            Some(max) => max
+                .parse::<u32>()
+                .ok()
+                .and_then(|max| MaxConcurrentRequests::new(max).ok())
+                .ok_or_else(|| {
+                    invalid(
+                        HTTP_MAX_CONCURRENT_REQUESTS,
+                        "a request count from 1 to 128",
+                    )
+                })?,
+            None => MaxConcurrentRequests::DEFAULT,
+        };
 
         Ok(Self {
             listen_addr: SocketAddr::new(host, port),
@@ -140,6 +163,7 @@ impl Config {
             log_level,
             log_format,
             database,
+            http_max_concurrent_requests,
         })
     }
 }

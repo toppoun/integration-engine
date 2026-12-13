@@ -281,7 +281,12 @@ fn restore_all(rows: Vec<TaskRow>) -> Result<Vec<TodoistTask>, StoreError> {
 impl PostgresStore {
     /// Replaces every cached task of the connection with a complete, validated retrieval, and
     /// records the retrieval as successful in the same transaction. An empty slice is a valid
-    /// retrieval of zero tasks. On any failure the previous data and state remain.
+    /// retrieval of zero tasks.
+    ///
+    /// A failure before `COMMIT` or [`StoreError::CommitRejected`] leaves the replacement and
+    /// the success record unapplied. [`StoreError::CommitAppliedWithError`] means PostgreSQL
+    /// confirmed both changes were applied after `COMMIT` returned an error.
+    /// [`StoreError::CommitOutcomeUnknown`] means both changes may have been applied.
     pub async fn replace_todoist_tasks(
         &self,
         id: ConnectionId,

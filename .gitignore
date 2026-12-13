@@ -1,4 +1,5 @@
 /target/
+.obsidian/
 .env
 .env.*
 !.env.example

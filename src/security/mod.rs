@@ -27,6 +27,11 @@ use zeroize::{Zeroize as _, Zeroizing};
 
 use crate::domain::ApiKeyId;
 
+mod external_token;
+
+pub(crate) use external_token::erase;
+pub use external_token::{ExternalAccessToken, InvalidExternalToken, MAX_EXTERNAL_TOKEN_LEN};
+
 /// The length of an API key in bytes.
 pub const API_KEY_LEN: usize = 83;
 const PREFIX: &[u8] = b"ie_";

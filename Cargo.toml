@@ -27,7 +27,14 @@ chrono = { version = "0.4.45", default-features = false, features = ["std", "clo
 clap = { version = "4.6.10", default-features = false, features = ["derive", "error-context", "help", "std", "usage"] }
 dotenvy = "0.15.7"
 getrandom = { version = "0.4.3", default-features = false }
+httpdate = "1.0.3"
+# Only `hyper::Error::is_incomplete_message`, to classify transport errors. reqwest already
+# enables these features; naming them keeps the predicate from silently returning false.
+hyper = { version = "1.13", default-features = false, features = ["client", "http1"] }
 percent-encoding = "2.3.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+# Only `rustls::Error`, to classify TLS failures; the crypto provider comes from reqwest.
+rustls = { version = "0.23", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
 sha2 = { version = "0.11.3", default-features = false, features = ["zeroize"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["chrono", "macros", "migrate", "postgres", "runtime-tokio", "uuid"] }
@@ -47,10 +54,12 @@ libc = "0.2.191"
 windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
 
 [dev-dependencies]
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs"] }
 serde_json = "1.0.154"
 socket2 = "0.6.5"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["io-util", "test-util"] }
+tokio-rustls = { version = "0.26", default-features = false }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Networking_WinSock", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Pipes"] }
