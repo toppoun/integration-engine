@@ -7,11 +7,12 @@
 | 設計承認 | 2026-12-11 にユーザーが P-15（[詳細仕様](phase-4.md) の［案］全体）を承認した。同時に、最終レビュー指摘 F-1〜F-4 の反映を指示した。F-1〜F-4 を反映し、詳細仕様を **Approved** として確定した（[変更履歴 16.0](phase-4.md#160-改訂-4-から確定版への変更f-1f-42026-12-11)）。既存の承認事項（P-1〜P-14、Q-1〜Q-13、N-1〜N-3）は変更していない |
 | 実装開始 | 2026-12-11 にユーザーの「Phase 4A 実装開始」の指示で開始。実装者は Claude Code（Claude Opus）。`main` の `ccebd980d00fcdca6e02f917a42025be245b5faa`（Phase 3 の PR #5 のマージコミット）から `phase-4/4a-transport` を作成し、未コミットの文書の変更を引き継いだ |
 | 実装・検証（4A） | 2026-12-11 に実装し、macOS で検証した（エージェント環境）。結果は [4A の検証結果](#4a-の検証結果) を参照。3 OS の CI、Windows 実機は NOT RUN<br>2026-12-11 追記: 独立再レビュー R3 の後、ユーザーが CI 実行候補化を承認した。最終検証は [R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補) を参照。3 OS の CI は、この記録を含むコミットで実行する（結果は作業報告と次の記録で示す）<br>2026-12-11 追記: `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c` の CI で全 4 ジョブが成功し、4A の実装・独立レビュー・CI の終了条件を満たした（[CI の結果](#4a-の-ci-の結果と終了条件)） |
-| 4B〜4D | 未着手。ユーザーの指示により、4A の実装とローカル検証の後にユーザーのレビューを受け、4B 以降には進まない |
+| 最終候補の CI（4A） | 承認対象 `b4d9b26085b5489c75c16ed3815995d5934b0081` で、CI #48955523282 の macOS・Windows・Ubuntu・PostgreSQL の全 4 ジョブが PASS（[最終検証と完了承認](#4a-の最終検証と完了承認)） |
+| 4B〜4D | 未着手。4D の統合負荷試験は NOT RUN |
 | 独立レビュー | 2026-12-11 に実施（Critical 0、High 1、Medium 2、Low 3）。ユーザーの指示で全件（H1・M1・M2・L1・L2・L3）に対応し、A-1〜A-3 を採用して文書に反映し、再検証した（[独立レビューへの対応](#4a-の独立レビューへの対応)）。同日の独立再レビュー R2 では 5 件が RESOLVED、H1 が PARTIALLY RESOLVED で、新たな指摘 R2-H1・R2-M1・R2-L1 に全件対応し、再検証した（[R2 への対応](#4a-の独立再レビュー-r2-への対応)）。ユーザーは R2 の修正方針・`Timed<T>`・期限の保証の明確化を承認し、期限の後の応答の再試行の判定について追加修正を指示した。対応して再検証した（[追加修正](#4a-の-r2-対応後の追加修正)）。追加修正で報告した B-1 は、ユーザーの判断で選択肢 (b)（`StopReason::NonRetryableStatus`）を実装し、再検証した（[B-1 の対応](#4a-の-b-1-の対応)）。独立再レビュー R3（2026-12-11）は、前回までの指摘をすべて RESOLVED とし、新規の指摘は Low 1 件（文書の記述差）で、3 OS の CI の実行候補として承認可能と判定した。Low は文書を訂正した（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)） |
-| ユーザーによる主要コードの理解確認 | 未実施 |
-| ユーザーによる最終承認 | 未実施。Phase 4 は実装中 |
-| Git への反映 | 未実施。変更はすべて作業ツリーにあり、コミット・push・PR 作成・マージはしていない（ユーザーの指示で禁止）<br>2026-12-11 追記: ユーザーの指示（「Phase 4A CI 実行候補の確定」）で、Phase 4A の変更をコミットし、`origin/phase-4/4a-transport` に通常の push を行う。force push と `main` へのマージはしない。コミット SHA は、そのコミットに含まれる本書には書けないため、作業報告と次の記録で示す（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)）<br>2026-12-11 追記: `77f5ed6`（Phase 2・3 の記録の追記）と `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c`（Phase 4A）をコミットし、`origin/phase-4/4a-transport` に push した（新規のブランチ、通常の push）。CI の結果の記録は文書だけのコミットとして続けて push する。`main` へのマージ、PR の作成はしていない（[CI の結果](#4a-の-ci-の結果と終了条件)） |
+| ユーザーによる主要コードの理解確認（4A） | 主要製品コードの読解、`HttpClient::attempts()` の全体通読、理解度確認 6 問を完了 |
+| ユーザーによる最終承認（4A） | 2026-12-13 にユーザーが `b4d9b26085b5489c75c16ed3815995d5934b0081` を対象として正式に完了承認。Phase 4A は **Completed**（[最終検証と完了承認](#4a-の最終検証と完了承認)） |
+| Git への反映 | 2026-12-11 にユーザーの指示で `77f5ed6`（Phase 2・3 の記録の追記）と `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c`（Phase 4A）をコミットし、`origin/phase-4/4a-transport` に通常の push を行った（[CI の結果](#4a-の-ci-の結果と終了条件)）。続く承認対象 `b4d9b26085b5489c75c16ed3815995d5934b0081` も同ブランチに反映済み。2026-12-13 のユーザー指示に基づく最終差分の反映は [最終検証と完了承認](#4a-の最終検証と完了承認) を参照 |
 
 ## 4A の依存関係
 
@@ -152,6 +153,8 @@
 | 秘密情報 | `secrets_never_reach_logs_errors_or_reports`（子プロセスで全ターゲットを TRACE で捕捉。エラーの `Display`・`Debug`・source、`AttemptReport`、ログに目印のトークン・カーソル・本文がない） | PASS |
 
 ## 4A の未検証事項
+
+初回検証時点の記録。最新の状態は [4A の最終検証と完了承認](#4a-の最終検証と完了承認) を参照する。
 
 | 項目 | 結果 | 理由・予定 |
 | --- | --- | --- |
@@ -956,6 +959,8 @@ git ls-files -z --cached --others --exclude-standard -- src tests migrations bui
 
 2026-12-11 のユーザーの指示（「Phase 4A CI 実行候補の確定」）で、Phase 4A をコミットし、push し、CI を確認した。ユーザーは CI の成功を確認し、この記録の追記を指示した。
 
+この節の対象は 2026-12-11 時点の `b3ab1cc` と当時の終了条件。承認対象コミットの CI とその後の最終承認は [4A の最終検証と完了承認](#4a-の最終検証と完了承認) に記録する。
+
 ### 検証対象
 
 | 項目 | 内容 |
@@ -1022,3 +1027,49 @@ git ls-files -z --cached --others --exclude-standard -- src tests migrations bui
 | `cargo rustdoc --locked --offline --lib -- -D rustdoc::broken_intra_doc_links` | PASS。変更対象外の公開 Rustdoc から非公開項目へのリンクに警告2件 |
 | コードガイドと関連 Markdown の Mermaid・ローカルリンク | PASS。10文書を対象に Mermaid 11.12.2 で31図を構文解析し、ローカルリンク220件のパスと見出しアンカーを照合 |
 | 製品動作試験・GitHub 上での描画 | NOT RUN |
+
+## 4A の最終検証と完了承認
+
+2026-12-13 に主要製品コードの読解、`HttpClient::attempts()` の全体通読、理解度確認 6 問を完了した。ユーザーは同日、`phase-4/4a-transport` の `b4d9b26085b5489c75c16ed3815995d5934b0081` を対象に正式な完了承認を行った。Phase 4A は **Completed**。
+
+### 最終候補の CI
+
+承認対象コミットの [CI #48955523282](https://github.com/toppoun/integration-engine/actions/runs/48955523282)（push）は全体で PASS。GitHub Actions のジョブ判定を確認した。
+
+| ジョブ | 結果 |
+| --- | --- |
+| [Rust checks (macos-latest)](https://github.com/toppoun/integration-engine/actions/runs/48955523282/job/150572484967) | PASS |
+| [Rust checks (windows-latest)](https://github.com/toppoun/integration-engine/actions/runs/48955523282/job/150572484996) | PASS |
+| [Rust checks (ubuntu-24.04)](https://github.com/toppoun/integration-engine/actions/runs/48955523282/job/150572484942) | PASS |
+| [PostgreSQL integration and process tests (Ubuntu)](https://github.com/toppoun/integration-engine/actions/runs/48955523282/job/150572484820) | PASS |
+
+### 完了記録に伴う最終差分
+
+[`rate_limit.rs`](../src/transport/rate_limit.rs) のモジュールコメントを訂正した。同期 Mutex の `table` と `bucket` は `await` をまたいで保持しない。非同期 Mutex の `turn` はレート制限、クールダウン、通信枠の待機を含め、送信許可を得るまで保持する。
+
+最終検証は 2026-12-13 に Windows 11 の PowerShell で行った。対象は `phase-4/4a-transport` の承認対象コミットを HEAD とし、コメント訂正と完了記録の差分を加えた作業ツリー。[コードの指紋](#コードの指紋) と同じ 77 ファイルを対象に、コミットは Git blob、作業ツリーは CRLF を LF にそろえて SHA-256 を計算した。
+
+| 対象 | SHA-256 |
+| --- | --- |
+| R3・初回 CI 対象の指紋 | `5ee686418458adc306e8654148901bb37cf6c29129f96ff422e37cf2409ed0fa` |
+| ユーザー承認対象の指紋 | `630b14bf6154c86f911bfdf6c465ca16e58a46edc1ce617f7c816d5fb92d856a` |
+| コメント訂正後の指紋 | `7bd3a154bcbafcf614b66bad916749b71663b568e4e763449161d04c6b4277fb` |
+| 訂正後の `src/transport/rate_limit.rs` | `8f4f2e56644d8b756fc21e3386a6e5d5fb3ef9f7b114b27a5af1e51d163eb428` |
+
+| 検証 | 結果 |
+| --- | --- |
+| レビュー対象 77 ファイルの差分と指紋 | PASS。R3・初回 CI 対象から承認対象までの差分は、2026-12-12 の記録にあるキャッシュ置換 2 関数の Rustdoc のみ。承認対象からの差分は 76 ファイルが同一で、`rate_limit.rs` は冒頭のモジュールコメントを除いた残りのバイトが一致。実行コードの変更は 0 件 |
+| 文書間の整合性 | PASS。本記録、ロードマップ、文書一覧の完了状態を照合し、詳細仕様の後続 Phase の範囲を確認 |
+| Mermaid・ローカルリンク | PASS。ルート README と `docs/` の Markdown 計 20 文書を対象に、Mermaid 11.12.2 で全 31 図を構文解析し、相対リンク 748 件のパスと見出しアンカーを照合 |
+| `git diff --check` | PASS |
+| `cargo fmt --all --check`（Rust 1.100.1） | PASS |
+
+ユーザーはこの最終差分をコミットし、`origin/phase-4/4a-transport` に通常の push を行うよう指示した。コミット SHA と push 後の CI 状態は作業報告に示す。
+
+### 後続 Phase への引き継ぎ
+
+| 項目 | 状態 |
+| --- | --- |
+| Phase 4D の統合負荷試験 S1〜S11 と Windows・macOS の実機検証 | NOT RUN |
+| Phase 6 の `serve` への本番配線 | 未実施 |
+| Phase 8 の実 Todoist アカウント試験 | NOT RUN |

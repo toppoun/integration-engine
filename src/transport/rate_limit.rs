@@ -1,9 +1,11 @@
 //! The rate limit, 429 cooldown and send order of each Connection, and the grant of a send
 //! (spec 3.7, 3.8).
 //!
-//! Lock order: the table, then a bucket. A bucket's lock is never held while the table is
-//! locked from elsewhere, and no lock is held across an `await`. Code inside a bucket's
-//! lock does not index, unwrap or overflow, so it cannot panic and poison the lock.
+//! When both synchronous mutexes are needed, lock the table before the bucket. Neither
+//! mutex is held across an `await`. The asynchronous `turn` mutex stays locked while the
+//! request waits for a send grant, including waits for the rate limit, cooldown and permit.
+//! Code inside a bucket's lock does not index, unwrap or overflow, so it cannot panic and
+//! poison the lock.
 
 use std::{
     collections::HashMap,
