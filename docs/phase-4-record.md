@@ -8,7 +8,9 @@
 | 実装開始 | 2026-12-11 にユーザーの「Phase 4A 実装開始」の指示で開始。実装者は Claude Code（Claude Opus）。`main` の `ccebd980d00fcdca6e02f917a42025be245b5faa`（Phase 3 の PR #5 のマージコミット）から `phase-4/4a-transport` を作成し、未コミットの文書の変更を引き継いだ |
 | 実装・検証（4A） | 2026-12-11 に実装し、macOS で検証した（エージェント環境）。結果は [4A の検証結果](#4a-の検証結果) を参照。3 OS の CI、Windows 実機は NOT RUN<br>2026-12-11 追記: 独立再レビュー R3 の後、ユーザーが CI 実行候補化を承認した。最終検証は [R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補) を参照。3 OS の CI は、この記録を含むコミットで実行する（結果は作業報告と次の記録で示す）<br>2026-12-11 追記: `b3ab1cc8531fdc5052a6e95b2fe8bf5dd95f700c` の CI で全 4 ジョブが成功し、4A の実装・独立レビュー・CI の終了条件を満たした（[CI の結果](#4a-の-ci-の結果と終了条件)） |
 | 最終候補の CI（4A） | 承認対象 `b4d9b26085b5489c75c16ed3815995d5934b0081` で、CI #48955523282 の macOS・Windows・Ubuntu・PostgreSQL の全 4 ジョブが PASS（[最終検証と完了承認](#4a-の最終検証と完了承認)） |
-| 4B〜4D | 未着手。4D の統合負荷試験は NOT RUN |
+| 実装開始（4B） | 2026-12-15 に、Phase 4B の設計確認 9 項目の完了を受けて、ユーザーが実装開始を承認した。実装者は Claude Code（Claude Opus 5.5）。`main` の `5e2ec47f06ac3c317803b926be84d24edf28603c`（Phase 4A の PR #6 のマージコミット）から `phase-4/4b-todoist-dto` を作成した |
+| 実装・検証（4B） | 2026-12-15 に実装し、macOS で検証した（エージェント環境、未コミット）。結果は [4B の実装と検証](#4b-の実装と検証) を参照。独立レビュー、3 OS の CI、ユーザーによる主要コードの理解確認と最終承認は未実施で、4B は Completed ではない<br>2026-12-15 追記: ユーザーが追加判断 B4-1〜B4-4 を承認した。反映して再検証した（[B4 の反映](#4b-の追加判断-b4-1b4-6-の反映)）。4B は Completed ではない<br>2026-12-15 追記: 独立レビュー R1 は READY（Critical・High・Medium 0 件、Low 3 件）。ユーザーが Low 3 件への対応を承認し、対応して再検証した（[R1 への対応](#4b-の独立レビュー-r1-への対応)）。独立再レビュー R2、3 OS の CI、主要コードの理解確認と最終承認は未実施で、4B は Completed ではない<br>2026-12-15 追記: R2 の前に、ユーザーが承認した文書の最終修正 3 件を反映して検証した（[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正)）。コードの指紋は変わらない。4B は Completed ではない<br>2026-12-15 追記: 独立再レビュー R2 は READY（R1 の 3 件はすべて Resolved、新たな指摘は Low 2 件）。ユーザーが 2 件への対応を承認し、対応して再検証した（[R2 への対応](#4b-の独立再レビュー-r2-への対応)）。差分に限った独立の最終確認、3 OS の CI、主要コードの理解確認と最終承認は未実施で、4B は Completed ではない |
+| 4C・4D | 未着手。4D の統合負荷試験は NOT RUN |
 | 独立レビュー | 2026-12-11 に実施（Critical 0、High 1、Medium 2、Low 3）。ユーザーの指示で全件（H1・M1・M2・L1・L2・L3）に対応し、A-1〜A-3 を採用して文書に反映し、再検証した（[独立レビューへの対応](#4a-の独立レビューへの対応)）。同日の独立再レビュー R2 では 5 件が RESOLVED、H1 が PARTIALLY RESOLVED で、新たな指摘 R2-H1・R2-M1・R2-L1 に全件対応し、再検証した（[R2 への対応](#4a-の独立再レビュー-r2-への対応)）。ユーザーは R2 の修正方針・`Timed<T>`・期限の保証の明確化を承認し、期限の後の応答の再試行の判定について追加修正を指示した。対応して再検証した（[追加修正](#4a-の-r2-対応後の追加修正)）。追加修正で報告した B-1 は、ユーザーの判断で選択肢 (b)（`StopReason::NonRetryableStatus`）を実装し、再検証した（[B-1 の対応](#4a-の-b-1-の対応)）。独立再レビュー R3（2026-12-11）は、前回までの指摘をすべて RESOLVED とし、新規の指摘は Low 1 件（文書の記述差）で、3 OS の CI の実行候補として承認可能と判定した。Low は文書を訂正した（[R3 と CI 実行候補](#4a-の独立再レビュー-r3-と-ci-実行候補)） |
 | ユーザーによる主要コードの理解確認（4A） | 主要製品コードの読解、`HttpClient::attempts()` の全体通読、理解度確認 6 問を完了 |
 | ユーザーによる最終承認（4A） | 2026-12-13 にユーザーが `b4d9b26085b5489c75c16ed3815995d5934b0081` を対象として正式に完了承認。Phase 4A は **Completed**（[最終検証と完了承認](#4a-の最終検証と完了承認)） |
@@ -1073,3 +1075,812 @@ git ls-files -z --cached --others --exclude-standard -- src tests migrations bui
 | Phase 4D の統合負荷試験 S1〜S11 と Windows・macOS の実機検証 | NOT RUN |
 | Phase 6 の `serve` への本番配線 | 未実施 |
 | Phase 8 の実 Todoist アカウント試験 | NOT RUN |
+
+## 4B の実装と検証
+
+2026-12-15 に、設計確認 9 項目の完了を受けてユーザーが Phase 4B の実装開始を承認した。設計確認の各項目の内容はリポジトリの文書にないため、承認の事実をユーザーの指示のとおりに記録する。開始時点で Phase 4A は Completed で、PR #6 により `main` にマージ済み（マージコミット `5e2ec47f06ac3c317803b926be84d24edf28603c`、親は `ccebd98` と `8192152`）。`main` と `origin/main` が同じコミットで作業ツリーに差分がないことを確かめ、`phase-4/4b-todoist-dto` を作成した。実装者は Claude Code（Claude Opus 5.5）。
+
+対象は [詳細仕様 11 章](phase-4.md#11-実装区分) の 4B の行で、`providers::todoist` の DTO・デコード・Domain への変換と、`domain::time` の解析関数である。`TodoistClient`、Transport との接続、ページングとカーソルの追跡、`TodoistError`・`FetchReport`・観測との統合、HTTP ステータスの分類、4D の統合負荷試験、OAuth・接続管理、Refresh・DB 保存、`serve` への配線、実 Todoist アカウントの試験には着手していない。仕様は変更していない。仕様との照合で見つかった事項は [報告](#4b-の仕様との照合で見つかった事項報告) にまとめた。
+
+4B は独立レビュー、3 OS の CI、ユーザーによる主要コードの理解確認と最終承認の前で、**Completed ではない**。コミット・push・PR 作成はしていない。読み方は [コード読解ガイド](code-guide/todoist-provider.md) を参照する。
+
+### 4B の依存関係
+
+[詳細仕様 2.3 節](phase-4.md#23-依存関係の変更実装時) の 4B の行だけを変更した。
+
+| クレート | 変更 | 指定 | 解決した版 | 用途 |
+| --- | --- | --- | --- | --- |
+| serde_json | `[dev-dependencies]` から `[dependencies]` へ移動 | `1.0.154` | 1.0.154 | ページの本文のデコード |
+| serde_path_to_error | `[dependencies]` に追加 | `0.1.20` | 0.1.20 | デコードの失敗の位置（`Segment` の並び） |
+
+- `Cargo.lock` の差分は、`integration-engine` の依存の一覧に `"serde_path_to_error"` の 1 行が加わっただけである。serde_path_to_error 0.1.20 は Axum 経由ですでにロックされていた。版・チェックサム・他のパッケージは変わっていない。serde_json は開発依存として同じ一覧にあったため、移動しても行は変わらない。
+- `cargo build --locked` はロックの更新が必要なため失敗する。`cargo build --offline` で更新した（ネットワークを使わず、ロック済みの版で解決）。以後の検証は `--locked` で行った。
+- `cargo tree -i serde_path_to_error -e normal` は 0.1.20 の 1 版で、利用者は Axum と IE。
+
+### 4B の変更ファイルと責務
+
+#### 新規（4B）
+
+| ファイル | 責務 |
+| --- | --- |
+| `src/providers/mod.rs` | `pub(crate) mod todoist;` だけ（2.2 節） |
+| `src/providers/todoist/mod.rs` | `mod convert;`・`mod decode;`・`mod dto;` と試験の補助の宣言。公開する型はない（4C の `TodoistClient` などは置かない） |
+| `src/providers/todoist/dto.rs` | `Field<T>`、`Object<T>`、`BoundedVec<T, N>`、`PageDto<T>`、5 つの DTO、Tasks の Seed（`TasksPageSeed`・`TaskSeed`・`LabelsSeed`）、`BoundedSeed`・`FieldSeed`・`KeySeed`、`read`・`read_seed`、`push_within`、属性名の許可リスト `ATTRIBUTES` |
+| `src/providers/todoist/decode.rs` | `projects`・`tasks`（デコードと `end()`）、`classify`・`kind_of`（6.4 節の分類表）、`LabelBudget`・`LabelLimit`、`SafePath`・`Step`、4B の内部のエラー `PageError`・`PageErrorKind` |
+| `src/providers/todoist/convert.rs` | `projects`・`tasks`、`Page<T>`、`parts`、`convert_project`・`convert_task`・`convert_due`・`convert_deadline`・`convert_duration`、補助の `required`・`nullable`・`optional`・`absent`・`timestamp`・`At` |
+| `src/providers/todoist/test_support.rs` | 試験データ（個人用・ワークスペース用のプロジェクト、タスク、ページ、ラベル数を指定した本文）と判定の補助（`#[cfg(test)]`） |
+| `src/providers/todoist/dto/tests.rs`・`decode/tests.rs`・`convert/tests.rs` | 単体試験（14 件・8 件・25 件） |
+| `docs/code-guide/todoist-provider.md` | 4B のコード読解ガイド |
+
+#### 変更（4B）
+
+| ファイル | 変更 |
+| --- | --- |
+| `Cargo.toml`・`Cargo.lock` | 4B の依存関係 |
+| `src/lib.rs` | `pub(crate) mod providers`。4C まで利用者がないため、試験以外のビルドで `dead_code` を `expect` する（4A の `transport` と同じ） |
+| `src/domain/time.rs` | `parse_date`・`parse_local_datetime` と非公開の `is_date`・`is_time` を追加した。既存の関数（`parse_rfc3339_utc` など）は変更していない（差分は追加だけ） |
+| `src/domain/error.rs` | `DomainError::Date`・`DomainError::LocalDateTime` を追加した。どちらもフィールド名の `&'static str` だけを持つ（[報告 B4-3](#4b-の仕様との照合で見つかった事項報告)） |
+| `src/domain/tests.rs` | 日時の解析の試験 2 件を末尾に追加した（既存の試験は変更していない） |
+| `docs/phase-4-record.md`・`docs/README.md`・`docs/roadmap.md` | 本記録と状態の表示 |
+| `docs/code-guide/README.md`・`docs/code-guide/overview.md` | ガイドの入口、照合したソースの範囲、全体構造の依存図への `providers` の追加 |
+
+4A の Transport・外部トークン・Config、Phase 1〜3 のコード、Migration、`tests/` は変更していない（[コードの指紋](#4b-のコードの指紋) で確認）。
+
+### 4B の主要な型・関数と所有権
+
+| 型・関数 | 役割 | 所有権・借用 |
+| --- | --- | --- |
+| `decode::tasks`・`decode::projects` → `decode` | `serde_json::Deserializer::from_slice` を `serde_path_to_error::Deserializer` で包み、Seed で読む。失敗は `classify` で分類し、成功の後に `end()` で末尾を検査する | 本文は借用（`&[u8]`）。DTO は自分の `String` を所有し、本文を借用しない。予算は共有借用 |
+| `Field<T>`・`FieldSeed` | `Missing`（既定値）・`Null`・`Value(T)`。`deserialize_option` の `visit_none`・`visit_some` で `Null` と `Value` を区別する | 値を所有 |
+| `Object<T>`・`ObjectVisitor` | `deserialize_map` を呼び、`visit_map` から `MapAccessDeserializer` で derive の DTO を読む。配列を構造体として受理させない | — |
+| `BoundedVec<T, N>`・`BoundedSeed`・`push_within` | N 件まで読み、N + 1 件目は `IgnoredAny` で有無だけを確かめる。容量は 4 から倍にし、N で止める（`reserve_exact`）。`size_hint` は使わない | Seed は要素ごとに `Copy` |
+| `TasksPageSeed`・`TaskSeed`・`LabelsSeed` | Tasks のページ・要素・`labels` を手書きの `visit_map`・`visit_seq` で読む。キーは `KeySeed` で照合し、重複は `read`・`read_seed` が値を読む前に `duplicate_field` にする | `&'b LabelBudget` を保持し、下へ貸す |
+| `LabelBudget`・`LabelLimit` | `remaining: Cell<u32>`・`exceeded: Cell<Option<LabelLimit>>`。`is_exhausted`、`accept()`（内部で `checked_sub(1)`。0 では状態を変えずに `Err(LabelLimit::Total)`）、`exceed`、`take_exceeded`（`Cell::take`）、`accepted`（`TOTAL − remaining`）、試験専用の `with_remaining`。R1-N03 で変更した（旧 `after_one` と `accept(after)`。[R1 への対応](#4b-の独立レビュー-r1-への対応)） | 呼び出し元が所有し、ページごとに共有借用で貸す。`Cell` を持つため `Sync` でない |
+| `classify`・`kind_of` | `take_exceeded` を先に見て、`Category` と `SafePath` で 6.4 節の表を引く | serde_json のエラーは分類の後に破棄する |
+| `SafePath::from_path`・`Step` | `Segment` を 1 つずつ変換する。添字はそのまま、キーは許可リストと完全一致するときだけその `&'static str`、それ以外は `Unknown`（`?`） | 入力の文字列を保持しない |
+| `PageError`・`PageErrorKind` | 種類（6 コード）、位置、`#[source]` の `DomainError`。`Display` は種類ごとの固定の英文 | `Clone`・`Debug` が示すのは固定値、添字、フィールド名だけ |
+| `convert::tasks`・`convert::projects` → `parts` → `convert_*` | `enumerate` で位置（`At`）を作り、`collect::<Result<Vec<_>, _>>()` で集める | DTO を move で分解し、`String`・`Vec` を Domain に移す |
+| `time::parse_date`・`time::parse_local_datetime` | バイト単位で形式を確かめてから chrono で解析し、`check_date`・`check_local` を通す | — |
+
+### 4B の設計判断と根拠
+
+承認済みの仕様の範囲内で、仕様が明示していない次の点を決めた。仕様の変更ではないが、レビューで確認を受ける。
+
+| 判断 | 根拠 |
+| --- | --- |
+| `LabelBudget` を `decode.rs` に置き、`dto.rs` の Seed が `decode` の `LabelBudget`・`LabelLimit` を使う（2 つのモジュールが互いの型を使う） | 2.2 節の配置（`LabelBudget` は `decode.rs`、Seed は `dto.rs`）に従った。同じ親の非公開の子モジュールどうしで、公開範囲は広げていない |
+| `Field<T>` の `Deserialize` を `FieldSeed<PhantomData<T>>` で実装し、`labels` は `FieldSeed<LabelsSeed>` で読む | 3 状態の区別を、derive の経路と Seed の経路（`results`・`labels`）で 1 つの実装にするため |
+| `PageDto<T>` は derive とし、Projects のページは `Object<PageDto<Object<ProjectDto>>>` で読む | 6.4 節の「Projects は derive のままとする」。最上位も `Object` で包み、配列を受理しない |
+| Tasks のページと要素は、`deserialize_map` を呼ぶ手書きの Seed で読む（`Object` を経由しない） | 6.4 節の「Tasks のページと要素は、手動の `DeserializeSeed` が `deserialize_map` を呼ぶ」 |
+| `results`（`labels`）の容量は 4 から倍にし、200（1,024）で頭打ちにする。`reserve_exact` で上限を超える容量を要求しない | 6.4 節の「容量は最大 N 件分」と「`size_hint` で事前に確保しない」。最初から N 件分を確保すると、小さなページでも N 件分を使う |
+| 予算の確認は要素を読む前、消費は `String` を読めた後（R1-N03 の後は `is_exhausted` と引数のない `accept()`。初回は `after_one` と `accept(after)`） | 6.4 節の手順。読み取りに失敗した要素は数えない |
+| 1,024 件に達し、かつ残りが 0 のときは `PerTask` を記録する | 6.4 節の「(1) を優先」 |
+| `exceeded` は `classify` が `take` で取り出す | 同じ予算で次のページをデコードしたとき、前の上限が残って分類を誤らないため |
+| `PageError` は 4B の内部の型とし、4C の `TodoistError` の付帯情報（`page`・`items_before`・`labels_before` など）を持たない | 4C を先に実装しない。4C は種類・コード・位置・source と `LabelBudget::accepted` から組み立てられる |
+| Provider が検出した失敗（欠損、許されない `null`、各形式に禁止の属性、Due の種別の組み合わせ、Fixed の `Z` 以外）は `invalid_field`、Domain の生成関数・解析関数の失敗は `invalid_value`（source に `DomainError`） | 6.4 節（欠損・`null` は `invalid_field`）と 6.5 節（Domain の検証失敗は `invalid_value`）。6.5 節の Due の判定表は「`invalid_field` または `invalid_value`」 |
+| 位置は、1 属性だけを受け取る生成関数・解析関数の失敗ならその属性、複数の属性を見る生成関数（`TodoistTask::new`・`TodoistProject::new`・`Due::new`・`Duration::new`）の失敗ならそのオブジェクト | `DomainError` からは、組み合わせの失敗を属性に写せないため。属性名は固定の `&'static str` |
+| Due の種別は、`timezone` の 3 状態と、`date` に `T` があるかで選ぶ。形式の検査は解析関数に任せる | 6.5 節の判定表。`T` は種別を選ぶためだけに使い、形式の検査を重複させない |
+| Fixed は、末尾が大文字の `Z` であることを Provider で確かめてから `parse_rfc3339_utc` を呼ぶ（B4-1 の承認で、区切りが大文字の `T` であることも確かめるよう変更した。[B4 の反映](#4b-の追加判断-b4-1b4-6-の反映)） | 6.5 節・Q-13。共通の解析関数は変えない |
+| `parse_date`・`parse_local_datetime` は、chrono の前にバイト単位で形式を確かめる。小数が 10 桁以上なら chrono の前に `FractionDigits` | chrono の `%Y` は符号や 5 桁以上の年も読み、`%.f` は 10 桁目以降を捨てるため。小数の扱いは `parse_rfc3339_utc` と同じ |
+| 容量の観測に、`#[cfg(test)]` の `thread_local!` の `PEAK_CAPACITY`（`push_within` が更新）を置く | 10.2 節の「`cfg(test)` の観測用の関数で容量を確認する」。試験以外のビルドには含まれない |
+| `src/lib.rs` で、試験以外のビルドに限り `providers` の `dead_code` を `expect` する | 4A の `transport` と同じ。4C で利用者ができると「満たされない期待」の警告になり、CI（`-D warnings`）で削除を強制する |
+
+### 4B の仕様との照合で見つかった事項（報告）
+
+仕様は変更していない。B4-1〜B4-3 は確認を求める事項、B4-4 は訂正の提案、B4-5・B4-6 は記録である。下表は報告の時点の記録で、2026-12-15 にユーザーが B4-1〜B4-4 の判断を承認した。判断と反映は [B4 の反映](#4b-の追加判断-b4-1b4-6-の反映) にある。
+
+| ID | 箇所 | 事項 | 現在の実装と選択肢 |
+| --- | --- | --- | --- |
+| B4-1 | 6.5 節の日時の表（Fixed の「受理する形式」） | 表の形式は `YYYY-MM-DDTHH:MM:SS` と任意の小数、末尾が大文字の `Z` である。一方、解析に指定された既存の `parse_rfc3339_utc`（chrono 0.4.45 の `parse_from_rfc3339`）は、日付と時刻の区切りに小文字の `t` と空白も受理する。このため `2026-12-15t01:30:00Z`・`2026-12-15 01:30:00Z` は Fixed として受理される（試験 `a_fixed_due_date_uses_the_common_rfc_3339_parser` で現状を固定した） | 現在は (a)。(a) このままとする（6.5 節の「末尾が大文字の `Z` であることを Provider で確かめてから `parse_rfc3339_utc` を呼ぶ」のとおり。値は同じ瞬間になる）。(b) Provider で 11 文字目が大文字の `T` であることも確かめ、他は `invalid_field` にする（形式の列に合わせる。共通の解析関数は変えない） |
+| B4-2 | Phase 2 の Projects の表（`folder_id`） | 個人用の `folder_id` は「個人用の定義に属性なし」「個人用は NULL」とあり、属性がある場合の扱いは明記されていない（`inbox_project` は、ワークスペース用で属性があれば変換エラーと明記） | 現在は (a)。(a) 個人用で `folder_id` が欠損以外（`null` を含む）なら `invalid_field` とする（`inbox_project` の規則と対称）。(b) 値を無視して NULL とする。なお、ワークスペース用の `parent_id` は表に「`null` のみ」とあるため、文字列を `invalid_field` にしている |
+| B4-3 | 2.2 節・6.5 節（`domain::time` の解析関数の追加） | `parse_date`・`parse_local_datetime` の失敗を表すため、公開の `enum DomainError` に `Date`・`LocalDateTime` を追加した。どちらもフィールド名の `&'static str` だけを持ち、値を含まない。既存の列挙子と `Display` は変えていない。IE の中で `DomainError` を網羅的に `match` する箇所はない | 既存の `Rfc3339` は形式の名前が違うため流用しなかった。公開インターフェースへの追加として承認を求める |
+| B4-4 | 6.4 節の「可変長の値の確認」の未知のフィールドの行（「入れ子の深さは serde_json の既定の 128 で制限される」）と［事実］「serde_json は既定で、入れ子の深さを 128 に制限する」 | serde_json 1.0.154 は、`deserialize_ignored_any` の値を再帰せずに読み飛ばし（`ignore_value`）、深さの上限を適用しない。未知の属性の下の 10,000 段の配列は受理される（試験で確認）。読み飛ばしはコールスタックを使わず、入れ子の記録は 1 段あたり 1 バイトで本文の大きさに抑えられる。読み飛ばす数値の範囲も検査しない（`1e400` も受理）。IE が値を読む属性では、入れ子は 1 段目で型不一致になる。このため、現在の DTO の形では `invalid_json` の「入れ子が深すぎる」は起きない | 安全性への影響はない（再帰しない）。6.4 節の 2 箇所の記述の訂正を提案する |
+| B4-5 | 6.4 節の分類表（`Syntax`・`Eof` の位置は「問わない」） | 構文エラーの位置は、serde_path_to_error がその時点で入っていた位置になる（`{` だけなら `?`、`[,]` なら `results[0]`）。分類は表のとおり `invalid_json` | 記録だけ。位置は許可リストの規則で作るため、入力を含まない |
+| B4-6 | 6.2 節の手順 6・7 | `next_cursor` の空文字・1,024 バイト超・循環と、ID の重複は、ページングの手順（4C）で検査する。4B は `next_cursor` の欠損を `invalid_cursor`、`null` を `None` とし、文字列をそのまま返す | 4C で実装する |
+
+### 4B の検証結果
+
+初回の検証の時点（コードの指紋 `cae03591…`）の記録。追加判断の反映後の再検証は [B4 の反映](#再検証の結果b4-の反映) にある。
+
+#### 環境とコマンド
+
+- 2026-12-15、macOS 26.6.2（arm64）、rustc・cargo 1.100.1、clippy 0.1.100、PostgreSQL 18.7（Homebrew）。エージェント（Claude Code）の Bash ツールで実行した。
+- 対象は `phase-4/4b-todoist-dto` の作業ツリー（HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、4B の差分は未コミット）。コードの指紋は [4B のコードの指紋](#4b-のコードの指紋) のとおり。
+
+| コマンド | 結果 |
+| --- | --- |
+| `cargo fmt --all --check` | PASS |
+| `cargo clippy --locked --all-targets -- -D warnings` | PASS |
+| `cargo clippy --locked --all-targets --features postgres-tests -- -D warnings` | PASS |
+| `cargo test --locked` | PASS（ライブラリ 243 件、`main` 0 件、CLI 11 件、doctest 0 件。ライブラリの親の実行の件数で、子プロセスでの再実行 4 回は含めない） |
+| `IE_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin IE_TEST_SOCKET_DIR=<scratchpad>/pg cargo test --locked --features postgres-tests --test postgres` | PASS（140 件。子プロセスでの再実行 3 回は含めない。Phase 4A からの回帰なし。終了後、ソケットディレクトリは空で、`ipcs -m` に共有メモリは残っていない） |
+| `cargo doc --no-deps --document-private-items` | 4B の新規ファイルに警告なし。既存のファイル（`storage` など）の Rustdoc の警告は 4B の前からあり、対象外 |
+| 製品コードの `unwrap`・`expect`・`panic!`・`unsafe`・`clone` の検索（`src/providers/todoist/{mod,dto,decode,convert}.rs`、`src/domain/time.rs` の追加分） | 該当なし |
+| DTO の `derive` の確認（`src/providers/todoist/dto.rs`） | `Debug` の derive なし（`Default`・`Deserialize` と、Seed の `Clone`・`Copy` だけ） |
+
+ライブラリの試験は 4A の完了時の 194 件から 243 件になった（Domain 2、DTO 14、デコード 8、変換 25）。Provider の 47 件は約 0.3 秒で終わる。
+
+#### 文書の検証
+
+| 検証 | 対象・方法 | 結果 |
+| --- | --- | --- |
+| `git diff --check` | 追跡ファイルの差分 | PASS |
+| 未追跡ファイルの行末空白・末尾の空行 | `git diff --no-index --check /dev/null <file>` を未追跡の全ファイル（`src/providers/` の 9 ファイル、`docs/code-guide/todoist-provider.md`）に実行 | PASS |
+| 相対リンクと見出しアンカー | ルート README と `docs/` の Markdown 計 21 文書（作成・更新した 6 文書と、それらを参照し得る他の文書）。Python 3 の自作スクリプトで、フェンスの外の相対リンクのパスの存在と、Markdown の見出しから GitHub の規則で作ったアンカーを照合した。壊れたリンク・アンカーを検出することを別のファイルで確認した | PASS（相対リンク 802 件、失敗 0） |
+| Mermaid の構文解析 | 新規の [Todoist Provider のガイド](code-guide/todoist-provider.md) の 10 図と、更新した [全体構造](code-guide/overview.md) のモジュール依存図 | NOT RUN。この環境に Mermaid のパーサーがなく、npm からの取得にはユーザーの許可が要るため。予約語、`;`・`#`、引用の要るラベルを目視で確かめたが、パーサーによる検証の代わりにはしない。4A では Mermaid 11.12.2 で構文解析した（B4 の反映で実施して PASS。[再検証の結果](#再検証の結果b4-の反映)） |
+
+### 4B の試験項目との対応
+
+[詳細仕様 10.2 節](phase-4.md#102-試験項目) の 4B の行（DTO、変換）、`labels` の上限（N-1）とラベルの累積件数（N-3）の行の 4B の項目、[11 章](phase-4.md#11-実装区分) の 4B の終了条件（Phase 2 の変換表・状態表の全行、6.4 節の分類表の全行）と試験の対応。試験名の前の `dto::`・`decode::`・`convert::` は `src/providers/todoist/` の各モジュールの `tests.rs`、`domain::` は `src/domain/tests.rs` を表す。2026-12-15 の追加判断 B4-1〜B4-4 の反映後の試験に合わせて更新した。すべて `cargo test --locked` で PASS。
+
+#### 6.4 節の分類表
+
+| 行 | 試験 | 結果 |
+| --- | --- | --- |
+| `Syntax`・`Eof`・`Io`（位置は問わない）→ `invalid_json` | `decode::the_classification_table_row_by_row`（3 分類 × 6 つの位置）、`decode::bodies_are_classified_by_the_table`（区切りの誤り、`nul`、コロンの欠落、途中で切れた本文、空の本文、`{`、UTF-8 でないバイト、対のないサロゲート、`f64` を超える数）。`Io` は `from_slice` では起きないため、表の関数の試験だけで確かめた | PASS |
+| `Data`・空 → `invalid_page` | 同 2 件（最上位が `[]`・数値・文字列・`null`・真偽値）、`dto::only_objects_are_read_as_pages_items_and_nested_objects` | PASS |
+| `Data`・`results`（配列でない、201 件以上）→ `invalid_page` | 同 2 件（`{}`・数値・文字列・真偽値）、`dto::the_201st_item_fails_the_page_without_being_built` | PASS |
+| `Data`・`next_cursor`（文字列・`null` でない）→ `invalid_cursor` | 同 2 件（数値・真偽値・配列・オブジェクト、200 段の配列） | PASS |
+| `Data`・`results[i]`（オブジェクトでない、属性の重複）→ `invalid_field` | 同 2 件（要素が数値）、`dto::only_objects_are_read_as_pages_items_and_nested_objects`、`dto::a_repeated_attribute_is_rejected`（Projects の 19 属性、Tasks の 21 属性、Due・Deadline・Duration の属性） | PASS |
+| `Data`・`results[i].<属性>` 以下（1,025 件目のラベルを含む）→ `invalid_field` | 同 2 件（`results[1].name`、`results[2].due.date`）、`dto::the_1025th_label_fails_the_page_without_being_built`、`dto::labels_must_be_an_array_of_strings`（要素は `results[i].labels[j]`）、`convert::*_of_another_type_are_rejected` | PASS |
+| `Data`・上記以外 → `invalid_page` | `decode::the_classification_table_row_by_row`（`?`、`id`、`results.?`、`results.id`、`next_cursor[0]`、`[0]`）。本文からは到達しない（未知のキーの値は `IgnoredAny` で読み飛ばし、`Data` のエラーにならない） | PASS（表の関数） |
+| ラベルの上限を表より先に分類（`Total` → `too_many_labels`、`PerTask` → `invalid_field`、位置 `results[i].labels`） | `decode::a_label_limit_comes_before_the_table`、`dto::one_budget_accepts_a_million_labels_over_the_pages_of_a_fetch`、`dto::the_task_limit_is_reported_when_both_limits_meet` | PASS |
+| 末尾の余分なデータ → `invalid_json`（空白は許す） | `decode::nothing_but_white_space_may_follow_the_page`（空白 3 通りは受理、`x`・`{}`・` []`・`null`・`1`・`,`・`}` は拒否、位置なし） | PASS |
+| 変換での検出（`results` の欠損・`null` → `invalid_page`、`next_cursor` の欠損 → `invalid_cursor`、属性の欠損・`null` → `invalid_field`） | `convert::results_and_next_cursor_are_checked_at_the_page`、`convert::required_*`・`convert::nullable_*` | PASS |
+| 未知の属性の深い入れ子（B4-4。128 段を超えても受理、前後の既知の属性を正しく読む、中の不正な JSON は `invalid_json`） | `decode::unknown_attributes_are_skipped_at_any_depth`、`decode::bodies_are_classified_by_the_table`（10,000 段） | PASS |
+| 安全な位置（R-4。許可リストの属性名と添字だけ、それ以外は `?`） | `decode::positions_keep_only_known_names_and_indexes`（未知のキーとその下は `results[1].?`、大文字や空白を含む名前は `?`（完全一致）、許可リストの名前はその形式が読まない属性でも名前のまま、入力のキーは `Debug` にも残らない） | PASS |
+
+#### Phase 2 の属性表・変換表・状態表
+
+| 表・行 | 試験 | 結果 |
+| --- | --- | --- |
+| Projects の全属性（個人用・ワークスペース用） | `convert::a_personal_project_keeps_every_attribute`、`convert::a_workspace_project_keeps_every_attribute`（オフセット付きの日時を UTC の同じ瞬間に） | PASS |
+| Projects の必須・NULL 可 | `convert::required_project_attributes_are_present_and_not_null`、`convert::nullable_project_attributes_are_present` | PASS |
+| Projects の型（文字列、`i32`、真偽値。`0`・`1`・`"true"`・`1.0`・`1.5`・`1e3`・範囲外を拒否） | `convert::project_attributes_of_another_type_are_rejected`、`convert::project_values_are_kept_as_given`（`i32` の境界、空文字の保持） | PASS |
+| Projects の 2 形式（`workspace_id` の有無、`parent_id`・`folder_id`・`inbox_project` の各形式の扱い） | `convert::each_project_form_has_its_own_attributes`、`convert::a_personal_project_has_no_folder_id`（B4-2: 個人用の `folder_id` の欠損・`null`・値と、ワークスペース用の契約） | PASS |
+| Inbox の変換表（6 行） | `convert::the_inbox_table_row_by_row` | PASS |
+| Projects の Domain の検証（空の ID、日時の形式・精度・閏秒） | `convert::project_values_are_checked_by_the_domain` | PASS |
+| Tasks の全属性（`labels` の `"NULL"`・空文字・非 ASCII を含む） | `convert::a_task_keeps_every_attribute` | PASS |
+| Tasks の必須・NULL 可・型（`i16`・`i32` の範囲外、`due`・`deadline`・`duration` がオブジェクトでない） | `convert::required_task_attributes_are_present_and_not_null`、`convert::nullable_task_attributes_are_present`、`convert::task_attributes_of_another_type_are_rejected`、`convert::task_values_are_kept_as_given` | PASS |
+| Tasks の Domain の検証（空の ID、優先度 1〜4、日時） | `convert::task_values_are_checked_by_the_domain` | PASS |
+| Due の判定表（Date・Floating・Fixed） | `convert::due_kinds_follow_the_decision_table`（`timezone` の `null`・欠損、`lang` の欠損・`null`・値） | PASS |
+| Due の判定表の「上記以外の組み合わせ」 | `convert::due_combinations_outside_the_table_are_rejected`（Floating・Fixed の `timezone` の欠損、`Z` 以外のオフセット、`+00:00`・`-00:00`、小文字の `z`、日付だけに `timezone`、空のゾーン名、解析できない形式）、`convert::a_fixed_due_date_is_written_with_upper_case_t_and_z`（B4-1: 大文字の `T`・`Z` の受理、小文字の `t`・空白・小文字の `z`・数値のオフセットの拒否、精度・閏秒・範囲の契約） | PASS |
+| Due ありのメタデータ（`is_recurring`・`string` は必須、`lang` は任意） | `convert::a_due_date_has_its_required_attributes` | PASS |
+| Deadline の状態 | `convert::deadline_states` | PASS |
+| Duration の状態 | `convert::duration_states`（`amount` の欠損・`null`・文字列・小数・`i32` の範囲外は `invalid_field`、0・負は `invalid_value`。`unit` の欠損・`null`・数値は `invalid_field`、未知の値は `invalid_value`） | PASS |
+| 日時の精度（小数 0〜9 桁、10 桁、マイクロ秒未満、閏秒、4 桁の年の両端） | `convert::due_dates_are_exact_to_the_microsecond`、`domain::dates_are_read_only_in_the_form_yyyy_mm_dd`、`domain::local_date_times_are_exact_and_have_no_offset` | PASS。範囲外は、4 桁の年の形式では PostgreSQL の下限（紀元前 4714 年）に届かず、本文からは起きない。`check_date`・`check_local` を通ることは解析関数のコードで確認した |
+
+#### 10.2 節の DTO・N-1・N-3 の 4B の項目とユーザーの指示の項目
+
+| 項目 | 試験 | 結果 |
+| --- | --- | --- |
+| 欠損・`null`・型不一致・範囲外の整数・重複・未知の属性の無視・`labels` の `null` 要素 | `convert::required_*`・`nullable_*`・`*_of_another_type_are_rejected`、`dto::a_repeated_attribute_is_rejected`、`dto::unknown_attributes_are_skipped`（各階層、値を問わず、繰り返しも可）、`dto::labels_must_be_an_array_of_strings` | PASS |
+| オブジェクト以外の入力の拒否（最上位・要素・入れ子に `[]`・`[1, 2]`・数値・文字列） | `dto::only_objects_are_read_as_pages_items_and_nested_objects`、`dto::arrays_in_the_order_of_the_fields_are_not_objects`（素の derive は `[]` と `[30, "minute"]` を受理し、`Object` と Seed は拒否することを対比） | PASS |
+| `results` の 0・1・199・200 件の受理と 201 件の拒否（201 件目の DTO を作らない） | `dto::a_page_holds_up_to_200_items`（容量は 200 以下、満杯で 200）、`dto::the_201st_item_fails_the_page_without_being_built`（要素の生成は 200 回、201 件目が `[]` でも `invalid_page`、その後の不正な本文は解析しない） | PASS |
+| `size_hint` で確保しない | `dto::no_capacity_is_taken_from_a_size_hint`（100 万件を示す `size_hint` でも容量 4 以下） | PASS |
+| `labels` の 0・1・1,024 件の受理と 1,025 件の拒否（`invalid_field`、`results[i].labels`） | `dto::a_task_holds_up_to_1024_labels`（0・1・1,023・1,024、容量 1,024 以下）、`dto::the_1025th_label_fails_the_page_without_being_built`（1,025 件目がオブジェクトでも `labels` で失敗＝`String` として読まない。その後の不正な本文は解析しない。受理は 1,024 件で、同じ予算で次のページを読める） | PASS |
+| 巨大な配列の早期拒否（1 タスクに 100 万件の空文字列） | `dto::a_million_labels_in_one_task_stop_at_the_1025th`（本文は 32 MiB 未満、受理は 1,024 件、容量の最大は 1,024） | PASS |
+| 200 タスク × 1,024 件のページの受理 | `dto::a_page_of_200_tasks_with_1024_labels_each_is_accepted`（204,800 件） | PASS |
+| 複数ページで 1 つの予算を共有し、累積 999,999・1,000,000 件を受理、1,000,001 件目を `too_many_labels`（`String` を作らない） | `dto::one_budget_accepts_a_million_labels_over_the_pages_of_a_fetch`（4 ページ × 204,800 件、5 ページ目 180,799 件で 999,999 件、次で 1,000,000 件。1,000,001 件目は `{}`・`"a"`・3 件の配列でも `results[0].labels` で失敗し、受理件数は 1,000,000 のまま、容量の最大は 0） | PASS |
+| 残り 0 での空の `labels` と `labels` のないタスクの受理 | 同上 | PASS |
+| N-1 と N-3 の独立と優先順位 | `dto::the_1025th_label_fails_the_page_without_being_built`（累積は上限未満で `invalid_field`）、`dto::one_budget_accepts_a_million_labels_over_the_pages_of_a_fetch`（1,024 件未満のタスクで累積だけが超えて `too_many_labels`）、`dto::the_task_limit_is_reported_when_both_limits_meet`（998,976 件の後のタスクの 1,025 件目は両方に当たり `invalid_field`、位置 `results[176].labels`） | PASS |
+| 変換の途中の失敗で部分的なページを返さない | `convert::one_invalid_item_fails_the_whole_page`（最初の不正な要素のエラーだけを返す） | PASS |
+| 所有権の移動（複製しない） | `convert::strings_and_labels_move_without_a_copy`（DTO と Domain の `String`・`Vec` のバッファのアドレスが一致） | PASS |
+| 秘密情報（目印のラベル名・値・未知のキーと値・カーソル・末尾のデータが、エラーの `Display`・`Debug`・`{:#?}`・source chain と、全ターゲット TRACE の `tracing` の記録に現れない） | `decode::no_error_or_record_shows_input`（15 種の本文と `too_many_labels`・Projects の Domain エラー。記録の件数も照合）、`decode::only_domain_errors_have_a_source`、`decode::codes_and_messages_are_fixed` | PASS |
+
+### 4B の未検証事項
+
+| 項目 | 結果 | 理由・予定 |
+| --- | --- | --- |
+| 3 OS（macOS・Windows・Ubuntu）の CI | NOT RUN | コミットと push をしていない（ユーザーの指示による）。11 章の各区分の終了時の確認 |
+| Windows・Ubuntu での通常試験 | NOT RUN | 上の CI で確認する。4B の処理に OS 固有の部分はない |
+| 独立レビュー | NOT RUN | 次の工程（別のエージェント） |
+| ユーザーによる主要コードの理解確認・最終承認 | 未実施 | 独立レビューの後 |
+| 4C の項目（ページをまたいだ超過で `labels_before` が 1,000,000・`page` が 5、再試行による二重計数がないこと、失敗の記録とログ、`next_cursor` の空文字・長さ・循環、ID の重複、期限の確認） | N/A | 4C の範囲（10.2 節・6.2 節） |
+| 負荷試験 S4 などのメモリの実測 | NOT RUN | 4D |
+| 実 Todoist の応答のデコード | N/A | 対象外（Phase 8）。試験の本文は仕様と Phase 2 の表から作った |
+
+### 4B の残存リスク
+
+- ヒープの使用量は、件数と本文の上限からは厳密に決まらない（6.6 節）。4B が保証するのは、件数の上限と、上限を超える要素・容量を作らないことだけである。
+- `due.date` の Fixed は、共通の解析関数の仕様で小文字の `t`・空白の区切りも受理する（B4-1）。2026-12-15 追記: B4-1 の承認で、Provider が大文字の `T`・`Z` 以外を拒否するようにした（[B4 の反映](#4b-の追加判断-b4-1b4-6-の反映)）。
+- 未知の属性の値は深さを問わず読み飛ばす（B4-4）。再帰しないためスタックは溢れないが、読み飛ばしの時間は本文の大きさに比例する（本文は 32 MiB で抑えられる）。
+- 試験以外のビルドの `dead_code` の `expect` は、4C で Provider を使った時点で外す必要がある（CI が警告で知らせる）。
+- 4B のコードの呼び出し元は試験だけで、Transport・ページングとの組み合わせは 4C まで確かめられない。
+
+### 4B のコードの指紋
+
+初回の検証時点（B4 の反映の前）の指紋。反映後の指紋は [差分とコードの指紋（B4 の反映）](#差分とコードの指紋b4-の反映) にある。
+
+[4A のコードの指紋](#コードの指紋) と同じ方法で、製品コード・試験コード・依存関係・ツールチェーンの 86 ファイル（`src` 61、`tests` 16、`migrations` 5、`build.rs`、`Cargo.toml`、`Cargo.lock`、`rust-toolchain.toml`。追跡・未追跡を含む）を対象にした。
+
+```sh
+git ls-files -z --cached --others --exclude-standard -- src tests migrations build.rs Cargo.toml Cargo.lock rust-toolchain.toml \
+  | xargs -0 shasum -a 256 | LC_ALL=C sort -k2 | shasum -a 256
+```
+
+| 対象 | ファイル数 | 指紋（SHA-256） |
+| --- | --- | --- |
+| 基点 `5e2ec47f06ac3c317803b926be84d24edf28603c`（Git の blob から計算） | 77 | `7bd3a154bcbafcf614b66bad916749b71663b568e4e763449161d04c6b4277fb`（[4A の完了記録](#完了記録に伴う最終差分) の「コメント訂正後の指紋」と一致） |
+| 4B の作業ツリー（macOS、改行の変換なし） | 86 | `cae0359121d5ae9ae4f44a04ae5c89f6d65b6cca7b82c3648aacddcb5ca217ca` |
+
+基点と作業ツリーの一覧を比べると、71 ファイルは同一で、変更 6・新規 9 ファイルは次のとおり。
+
+| ファイル | 区分 | SHA-256 |
+| --- | --- | --- |
+| `Cargo.lock` | 変更 | `bc42348f69ce3294daf7d32f25fee909dbd153ec41cdccbb82651abe781c136a` |
+| `Cargo.toml` | 変更 | `ec4125d9a745ee576ae1699c2d563df8dd098b447c4e7d6cc63cbf08836f6c80` |
+| `src/domain/error.rs` | 変更 | `35a7fa8469cf5495a06aa52434f4004d596b70b3f40a9dddc8e8ecc459a894ea` |
+| `src/domain/tests.rs` | 変更 | `477e3eccfa4c98e535b708d922d987f630fcc770a8311bf5b6b6c1f5d8912fdd` |
+| `src/domain/time.rs` | 変更 | `70197589b9ec6bcb8730edbffe37a5f65cf120ccb0b3e2cb9fd31708c417c1ac` |
+| `src/lib.rs` | 変更 | `88a6e7e536c4f1b952afd9b5e520ccb60b30a447a6ecb3a9b2d19d20464b96c0` |
+| `src/providers/mod.rs` | 新規 | `c36625d569603a5b97fb2180c439ec6204e5a2a29fd120d07fa97be7b602bc4e` |
+| `src/providers/todoist/convert.rs` | 新規 | `f6b82fda03741a269a2b1b132de34d92db969eefc252ff1cf754b9cfbd977157` |
+| `src/providers/todoist/convert/tests.rs` | 新規 | `1b5eee643c81f25917e4f1e9700c1909af4acdbc9320ab456aaaa1fd56af97b5` |
+| `src/providers/todoist/decode.rs` | 新規 | `74381b3bbb6d9cadb45c9cd101c0b9c94965d10a39b787c5574d8a5dd766fb49` |
+| `src/providers/todoist/decode/tests.rs` | 新規 | `6c7e2d1c97f089c6ee07db78d72d87bc3d90d66c75f857a4dd33278333620ec8` |
+| `src/providers/todoist/dto.rs` | 新規 | `438055f425d57aee0b946cd6eef2648a05b6d43dd0df274cd85b544fdb37b427` |
+| `src/providers/todoist/dto/tests.rs` | 新規 | `d52c75c8d61f3fda831349b7372471b97bebe5e96e86e29756ae74990e45c116` |
+| `src/providers/todoist/mod.rs` | 新規 | `18c920564a5467cf11ac064bd4be38009e357d98619e921ec5842adf4722dd97` |
+| `src/providers/todoist/test_support.rs` | 新規 | `b098177db5a48ca5ee95d7573db8f23cc63b24438fa2686c9da416487dedb924` |
+
+`src/domain/time.rs`・`error.rs`・`tests.rs`・`src/lib.rs` の差分は追加だけで、削除・変更された行はない（`git diff --numstat` の削除数 0）。文書は指紋の対象外である。
+
+### Git の状態（4B の検証時点）
+
+- ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`（`main`・`origin/main` と同じ。コミットなし）。
+- 変更（未ステージ）: `Cargo.lock`、`Cargo.toml`、`docs/README.md`、`docs/code-guide/README.md`、`docs/code-guide/overview.md`、`docs/phase-4-record.md`、`docs/roadmap.md`、`src/domain/error.rs`、`src/domain/tests.rs`、`src/domain/time.rs`、`src/lib.rs`。
+- 未追跡: `docs/code-guide/todoist-provider.md`、`src/providers/`。
+
+### 4B の独立レビューへの引き継ぎ
+
+B4 の反映の後の追加事項は [独立レビューへの引き継ぎ（B4 の反映の後）](#独立レビューへの引き継ぎb4-の反映の後) にある。
+
+#### 重点
+
+- 資源の上限: `BoundedSeed::visit_seq`・`LabelsSeed::visit_seq`・`push_within` で、N + 1 件目の値・`String` を作らないこと、容量が上限を超えないこと、`size_hint` を使わないこと。
+- `LabelBudget`: 確認と消費の順序、`PerTask` の優先、`take_exceeded` による持ち越しの防止、`accepted` の溢れのなさ、共有借用の範囲（`Mutex`・`Arc`・グローバル変数がないこと）。
+- 分類: `classify`・`kind_of` と 6.4 節の表の一致、`SafePath::from_path` の許可リストの照合（文字列化したパスを使わない）、serde_json のエラーを保持しないこと。
+- 変換: Phase 2 の表との一致、`invalid_field` と `invalid_value` の区別、位置の規則、所有権の移動、部分的なページを返さないこと。
+- 日時: `parse_date`・`parse_local_datetime` の形式と精度、既存の `parse_rfc3339_utc` の契約を変えていないこと、Fixed の `Z` の確認。
+- [設計判断](#4b-の設計判断と根拠) と [報告事項](#4b-の仕様との照合で見つかった事項報告) B4-1〜B4-6。
+
+#### 読む順
+
+[コード読解ガイドの「最初に読むコード」](code-guide/todoist-provider.md#最初に読むコード) の順に読む。
+
+1. `src/providers/todoist/decode.rs`（入口、分類、`LabelBudget`、`SafePath`、`PageError`）
+2. `src/providers/todoist/dto.rs`（`Field`、`Object`、`BoundedVec`、Tasks の Seed）
+3. `src/providers/todoist/convert.rs`（ページ、プロジェクト、タスク、Due・Deadline・Duration）
+4. `src/domain/time.rs` の追加分と `src/domain/error.rs` の追加分
+5. 試験: `src/providers/todoist/dto/tests.rs`、`decode/tests.rs`、`convert/tests.rs`、`test_support.rs`、`src/domain/tests.rs` の末尾 2 件
+
+## 4B の追加判断 B4-1〜B4-6 の反映
+
+2026-12-15 に、ユーザーが [4B の報告事項](#4b-の仕様との照合で見つかった事項報告) B4-1〜B4-4 の判断を承認した。B4-1 は選択肢 (b)、B4-2 は現在の実装の (a)、B4-3 は列挙子の追加、B4-4 は (a) である。B4-5・B4-6 は仕様を変えずに記録する。実装者は Claude Code（Claude Opus 5.5）。承認された範囲だけを変え、ほかの承認済み事項・Domain の既存の契約・DB スキーマ・依存関係は変えていない。仕様書の変更は [詳細仕様 16.F 節](phase-4.md#16f-4b-の追加判断-b4-1b4-6-の反映2026-12-15)、判断の経緯は [同 14 章](phase-4.md#14-追加承認が必要な事項) にある。4B は独立レビュー・3 OS の CI・最終承認の前で、**Completed ではない**。コミット・push・PR 作成はしていない。Phase 4C には着手していない。
+
+### 判断と対応
+
+| ID | 承認された判断 | 理由 | 変更 | 試験 |
+| --- | --- | --- | --- | --- |
+| B4-1 | (b) Fixed の `due.date` は、日付と時刻の区切りが大文字の `T`、末尾が大文字の `Z` の場合だけ受理する。検証は Provider で行い、`parse_rfc3339_utc` は変えない | 6.5 節の形式の列と Q-13 に合わせ、Fixed の形式を 1 つに定める。共通の解析関数は他の属性のためにオフセットと `t`・空白を受理するので、Provider 固有の制約は Provider に置く | [`convert.rs`](../src/providers/todoist/convert.rs) に `is_fixed_form`（11 バイト目が `T`、かつ末尾が `Z`）を追加し、`convert_due` の Fixed の分岐で `parse_rfc3339_utc` の前に呼ぶ。RFC 3339 の日付は 10 文字なので、解析関数が受理する文字列の区切りは必ず 11 バイト目にある | `convert::a_fixed_due_date_is_written_with_upper_case_t_and_z`（旧 `a_fixed_due_date_uses_the_common_rfc_3339_parser` を置き換え）、`convert::due_combinations_outside_the_table_are_rejected` |
+| B4-2 | (a) 個人用 Project の `folder_id` は欠損だけを受理し、`null` を含めて属性があれば `todoist.invalid_field`。ワークスペース用は変えない | Phase 2 の「個人用の定義に属性なし」と、`inbox_project` の規則（定義にない属性があれば変換エラー）との対称性。実応答との整合は Phase 8 で確認する | 製品コードの変更なし（`convert_project` の `absent(&folder_id, ..)` のまま）。[Phase 2](phase-2.md#todoist-projects) と [詳細仕様 6.4 節](phase-4.md#64-dto-とデコード案) に受理条件を明記し、Phase 8 の確認事項に加えた | `convert::a_personal_project_has_no_folder_id`（新規）。`each_project_form_has_its_own_attributes` の個人用の `folder_id` の部分はこの試験に移した |
+| B4-3 | `DomainError::Date(&'static str)`・`DomainError::LocalDateTime(&'static str)` の追加 | `parse_date`・`parse_local_datetime` の形式の失敗を、既存の `Rfc3339` と区別して示すため | 製品コードの変更なし（初回の実装のとおり）。[詳細仕様 6.5 節](phase-4.md#65-domain-への変換案) に明記した | 下の「B4-3 の確認」 |
+| B4-4 | (a) 未知の属性の読み飛ばしは引き続き `IgnoredAny` とし、IE 独自の深さの上限を設けない | 読み飛ばしは再帰しないためスタックを溢れさせず、資源は本文の上限（32 MiB）で抑えられる。資源の消費は 4D の S12 で実測する | 6.4 節の記述を serde_json 1.0.154 のソースと試験に基づいて訂正し、4 つの事実を区別した。`PageErrorKind::InvalidJson` のコメントから「入れ子が深すぎる」を除き、IE が読む値は最大 4 段で 128 段の制限に届かないと記した。10.5 節に S12 を追加した | `decode::unknown_attributes_are_skipped_at_any_depth`（新規） |
+| B4-5 | 記録だけ | 構文エラーの位置は、serde_json と serde_path_to_error が解析の失敗の時点で報告した位置による。分類は `todoist.invalid_json` のまま | 14 章に記録 | 既存の `decode::bodies_are_classified_by_the_table` |
+| B4-6 | 記録だけ | カーソルの空文字・長さ・循環の検査は、6.2 節の手順 7 として Phase 4C で行う | 14 章に記録 | 4C |
+
+### B4-1 の試験
+
+`convert::a_fixed_due_date_is_written_with_upper_case_t_and_z`:
+
+- 受理: `2026-12-15T01:30:00Z`、小数 1 桁・6 桁・9 桁（`…000` はマイクロ秒に一致）、4 桁の年の両端 `0000-01-01T00:00:00Z`・`9999-12-31T23:59:59.999999Z`。いずれも UTC の同じ瞬間とゾーン名を保つ。
+- `todoist.invalid_field`（位置 `results[0].due.date`）: 区切りの小文字の `t`・空白・`_`、末尾の小文字の `z`、`+00:00`・`-00:00`・`+09:00`・`-05:00`、`Z` なし、`t` と `z` の両方、空白と `+00:00` の両方（計 13 通り）。
+- 大文字の `T`・`Z` でも既存の契約で `todoist.invalid_value`: マイクロ秒未満（`SubMicrosecond`）、小数 10 桁（`FractionDigits`）、閏秒（`LeapSecond`）、2 月 30 日・24 時・区切りの後の不正な時刻（`Rfc3339`）。小数 0〜9 桁の境界は既存の `due_dates_are_exact_to_the_microsecond` が大文字の `T`・`Z` で確かめている。
+
+`convert::due_combinations_outside_the_table_are_rejected` では、`Z` だけの `date` が `invalid_value` から `invalid_field` になった（11 バイト目がない）。代わりに、大文字の `T`・`Z` を持ち時刻が 1 桁の `2026-12-15T1:30:00Z` で `Rfc3339` を確かめる。
+
+検査を元の「末尾が `Z` か」だけに一時的に戻すと、この試験は失敗した（`is_fixed_form` の 1 行を変えて実行し、元に戻した。戻した後のファイルの SHA-256 は変更の前と同じ）。
+
+### B4-2 の試験
+
+`convert::a_personal_project_has_no_folder_id`:
+
+| 形式 | `folder_id` | 結果 |
+| --- | --- | --- |
+| 個人用 | 欠損（試験データに属性がないことも確かめる） | 受理、`folder_id` は `None` |
+| 個人用 | `null`、`"77"`、`""`、`77`、`{}` | `todoist.invalid_field`（位置 `results[0].folder_id`） |
+| ワークスペース用 | 欠損 | `todoist.invalid_field`（既存の契約） |
+| ワークスペース用 | `null` | 受理、`None` |
+| ワークスペース用 | `"77"` | 受理、`Some("77")` |
+
+### B4-3 の確認
+
+- 網羅的な `match`: `src`・`tests` の Rust コードに、`DomainError::…` を `=>`・`|` のパターンとする箇所はない（検索で 0 件）。利用は生成、`assert_eq!`・`matches!` の比較（`tests/postgres/repository.rs` の `Some(DomainError::Unknown(_))` など）、`downcast_ref`（`cli/mod.rs`）、`#[source]` だけで、列挙子の追加の影響を受けない。`DomainError` は `#[non_exhaustive]` のない公開の列挙型なので、外部のクレートが網羅的に `match` していれば影響を受けるが、IE のライブラリに外部の利用者はない。
+- 渡す属性名: `Date`・`LocalDateTime` を作るのは `parse_date`・`parse_local_datetime` だけで、呼び出しは [`convert.rs`](../src/providers/todoist/convert.rs) の固定の `"due.date"`（2 箇所）と `"deadline.date"`（1 箇所）だけ。型は `&'static str` で、入力の文字列を入れられない。`Display` は「`<属性名> is not a date in the form YYYY-MM-DD`」などの固定文で、入力値を含まない。
+- 既存の列挙子・`Display`・`Clone`・`Copy`・`PartialEq` は変えていない（`src/domain/error.rs` の差分は 4 行の追加だけ）。
+- 秘密情報の試験 `decode::no_error_or_record_shows_input` は、目印を含む `due.date` が `LocalDateTime` の `invalid_value` になる本文を含み、`Display`・`Debug`・source chain・`tracing` に目印が現れないことを確かめている。
+
+### B4-4 の根拠と試験
+
+serde_json 1.0.154 の `src/de.rs` で確かめた事実（IE は `unbounded_depth` の feature を有効にしていない。`cargo tree -e features -i serde_json` で `default`・`std`・`raw_value` だけ）:
+
+| 区別 | ソース | 4B での扱い |
+| --- | --- | --- |
+| 通常のデシリアライズの深さの制限 | `Deserializer::new` の `remaining_depth: 128` と、`deserialize_seq`・`deserialize_map` などが使う `check_recursion!` | IE が読む値の入れ子は最大 4 段で、届かない |
+| `IgnoredAny` の反復的な読み飛ばし | `deserialize_ignored_any` → `ignore_value`（再帰しない 1 つのループ。`check_recursion!` を通らない） | 未知の属性は深さを問わず読み飛ばす。構文は検査し、数値の範囲は検査しない |
+| 内部バッファのヒープ | `ignore_value` は開いた括弧の種類を `scratch: Vec<u8>` に 1 段 1 バイトで積む | 段数に比例し、本文の上限で抑えられる。容量はデコードの終わりまで残る |
+| 入力の大きさに応じた CPU 時間 | 本文を 1 回たどる | 読み飛ばすバイト数に比例。1 ページのデコードの時間に含まれる |
+
+`decode::unknown_attributes_are_skipped_at_any_depth`:
+
+- 事実の固定: 配列 127 段は `serde_json::Value` に読め、配列 128 段・オブジェクト 128 段・配列とオブジェクトの混在 128 段は `Syntax` で失敗する。`IgnoredAny` は配列 100,000 段を読み飛ばす。
+- 受理: 配列・オブジェクト・混在の 129 段（混在は 130 段）と 100,000 段、`1e400` を含む 200 段を、Tasks のページ・要素・`due` と Projects のページ・要素の未知の属性に、既知の属性の前（キー `0deep`）と後（キー `~deep`）の両方に置く。置き換えの前の本文で、各階層の最初と最後のキーであることを確かめる。変換の結果は深い属性のない同じページと等しく、`next_cursor` は `"c"`、ラベルの予算は 2 件だけ減る。
+- `todoist.invalid_json`: 1,000 段の入れ子の中の、閉じない括弧、括弧の不一致、`nul`、末尾のカンマ、区切りのない値、先頭が 0 の数、文字列でないキー、コロンの欠落、値の欠落（9 通り）を、Tasks のページ（位置 `?`）と要素（位置 `results[0].?`）、Projects のページに置く。未知の属性の途中で終わる本文も同じ。
+- 既存の `decode::bodies_are_classified_by_the_table` は、ページの未知の属性の 10,000 段の受理と、`next_cursor` の 200 段の入れ子の `invalid_cursor` を確かめている。
+
+### 変更したファイル（B4 の反映）
+
+| ファイル | 変更 |
+| --- | --- |
+| `src/providers/todoist/convert.rs` | `is_fixed_form` の追加、`convert_due` の Fixed の分岐とコメント（B4-1） |
+| `src/providers/todoist/decode.rs` | `PageErrorKind::InvalidJson` のコメントの訂正（B4-4）。コードの変更なし |
+| `src/providers/todoist/convert/tests.rs` | B4-1 の試験の置き換えと組み合わせの更新、B4-2 の試験の追加 |
+| `src/providers/todoist/decode/tests.rs` | B4-4 の試験の追加（`serde::de::IgnoredAny` を使う） |
+| `docs/phase-2.md` | 2026-12-15 の追記（`folder_id`、`due_datetime`、未確認事項） |
+| `docs/phase-4.md` | 冒頭、6.4・6.5・10.2・10.5・11〜14・17 章、16.F 節 |
+| `docs/phase-4-record.md` | 本節と、4B の既存の節の注記・試験の対応の更新 |
+| `docs/code-guide/todoist-provider.md` | B4-1〜B4-4 の反映。LabelBudget の図のノード名 `call` を `lend` に変更（Mermaid の予約語で構文エラーだった。下の検証で検出） |
+
+製品コードの変更は `convert.rs`・`decode.rs` の 2 ファイルだけである。今回の置換を逆にかけると、どちらも修正前の SHA-256（`f6b82fda…`・`74381b3b…`）に戻ることを確かめた。
+
+### 再検証の結果（B4 の反映）
+
+2026-12-15、macOS 26.6.2（arm64）、rustc・cargo 1.100.1、clippy 0.1.100、PostgreSQL 18.7（Homebrew）、Mermaid の解析は Claude Code の内蔵ブラウザ。エージェント（Claude Code）の Bash ツールで実行した。対象は `phase-4/4b-todoist-dto` の作業ツリー（HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、未コミット）。
+
+| 検証 | 結果 |
+| --- | --- |
+| `cargo fmt --all --check` | PASS |
+| `cargo clippy --locked --all-targets -- -D warnings` | PASS |
+| `cargo clippy --locked --all-targets --features postgres-tests -- -D warnings` | PASS |
+| `cargo test --locked` | PASS（ライブラリ 245 件、`main` 0 件、CLI 11 件、doctest 0 件。子プロセスでの再実行 4 回は含めない）。ライブラリは初回の 243 件から B4-2・B4-4 の 2 件が増えた（B4-1 は置き換え）。Provider は DTO 14 件・デコード 9 件・変換 26 件 |
+| PostgreSQL 結合試験（`IE_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin IE_TEST_SOCKET_DIR=<scratchpad>/pg2 cargo test --locked --features postgres-tests --test postgres`） | PASS（140 件。子プロセスでの再実行 3 回は含めない。終了後、ソケットディレクトリは空で、`ipcs -m` に共有メモリは残っていない） |
+| 追加判断の試験 | PASS（`convert::a_fixed_due_date_is_written_with_upper_case_t_and_z`、`convert::due_combinations_outside_the_table_are_rejected`、`convert::a_personal_project_has_no_folder_id`、`decode::unknown_attributes_are_skipped_at_any_depth`）。B4-1 の検査を戻すと失敗することも確かめた |
+| `git diff --check` と、未追跡ファイルの行末空白・末尾の空行（`git diff --no-index --check /dev/null <file>`） | PASS（未追跡は `src/providers/` の 9 ファイルと `docs/code-guide/todoist-provider.md`） |
+| Mermaid の構文解析 | PASS。mermaid 11.12.2 の npm の tarball（MIT、793 ファイル、展開後 66,174,471 バイト、tarball 14,387,599 バイト、sha512 はレジストリの `dist.integrity` と一致）を `npm pack --ignore-scripts` で scratchpad の空のディレクトリに取得し、依存パッケージは取得していない。単体のバンドル `dist/mermaid.min.js`（SHA-256 `d0830a6c05546e9edb8fe20a8f545f3e0dc7c4c3134d584bad9c13a99d7a71e0`）を、scratchpad の確認用ページから内蔵ブラウザで読み込み、ルート README と `docs/` の Markdown 計 21 文書の Mermaid の全 41 図（新規 10 図を含む。flowchart 21・sequence 20。図があるのはコードガイドの 6 文書）を `mermaid.parse` で解析した。初回の解析で、新規のガイドの LabelBudget の図 1 件が構文エラー（ノード名 `call` が予約語）になり、`lend` に直して再解析し、全 41 図が通った。わざと壊した対照の 2 図がエラーになることも確かめた。確認用ページは `127.0.0.1` だけで一時的に配信し、検証の後に止めた |
+| 相対リンクと見出しアンカー | PASS。ルート README と `docs/` の Markdown 計 21 文書の相対リンク 832 件のパスと見出しアンカーを、初回と同じ自作スクリプト（GitHub のアンカーの規則）で照合し、失敗 0 |
+| 基点・修正前からの差分 | PASS（下の「差分とコードの指紋」） |
+| コードの指紋の再計算 | PASS（同上） |
+
+### 差分とコードの指紋（B4 の反映）
+
+[4B のコードの指紋](#4b-のコードの指紋) と同じ方法で計算した。
+
+| 対象 | ファイル数 | 指紋（SHA-256） |
+| --- | --- | --- |
+| 基点 `5e2ec47f06ac3c317803b926be84d24edf28603c` | 77 | `7bd3a154bcbafcf614b66bad916749b71663b568e4e763449161d04c6b4277fb` |
+| 修正前（B4 の反映の前、初回の検証時点） | 86 | `cae0359121d5ae9ae4f44a04ae5c89f6d65b6cca7b82c3648aacddcb5ca217ca`（保存した一覧から再計算して一致） |
+| 修正後（作業ツリー、macOS、改行の変換なし） | 86 | `a93ebb70ed31a015adfb9051619a7568ea2a730aa51e14ad5108b648e9c4a1d3` |
+
+- 修正前から修正後: 82 ファイルは同一で、次の 4 ファイルだけが変わった。
+
+| ファイル | SHA-256（修正後） |
+| --- | --- |
+| `src/providers/todoist/convert.rs` | `9fc8d8f67d1826fba04b7a939da8f0545a0054b9f6544ae4237ccec51222347b` |
+| `src/providers/todoist/convert/tests.rs` | `3b337f84298bc81cb9d2d342473233c525cdfc627e07a987be3bf75ed0657576` |
+| `src/providers/todoist/decode.rs` | `dd164ee40469c03dacbcce9e1812d0915423b6e1d59bbf8f4a2f1a2198380713` |
+| `src/providers/todoist/decode/tests.rs` | `6e709ffafdc42b25d9dde82e18c6656e33413e596135b2d5285025761581e65d` |
+
+- 基点から修正後: 71 ファイルは同一で、変更 6・新規 9 ファイルは初回の検証と同じ顔ぶれ。`src/domain/time.rs`・`error.rs`・`tests.rs`・`src/lib.rs` の差分は追加だけ（削除 0 行）、`Cargo.toml` は 4 行の追加と 1 行の削除（開発依存の `serde_json` の移動）、`Cargo.lock` は 1 行の追加で、今回は変わっていない。
+
+### 未検証事項・残存リスク（B4 の反映の後）
+
+| 項目 | 結果 | 理由・予定 |
+| --- | --- | --- |
+| 3 OS の CI、Windows・Ubuntu での通常試験 | NOT RUN | コミット・push をしていない（ユーザーの指示による） |
+| 独立レビュー | NOT RUN | 次の工程 |
+| ユーザーによる主要コードの理解確認・最終承認 | 未実施 | 独立レビューの後 |
+| 負荷試験 S12（深い入れ子の未知の属性の解析時間とピーク RSS） | NOT RUN | 4D（10.5 節）。今回は追加だけ |
+| 個人用 Project の `folder_id`、Fixed の `due.date` の区切りと末尾の実応答との照合 | NOT RUN | Phase 8（詳細仕様 12 章） |
+| GitHub 上での Mermaid の描画 | NOT RUN | 構文解析は Mermaid 11.12.2 で PASS。描画は GitHub に push していないため未確認 |
+
+- 未知の属性は深さを数えずに読み飛ばす。スタックは溢れないが、ヒープ（内部バッファ、1 段 1 バイト）と CPU 時間（読み飛ばすバイト数に比例）を使う。上限は本文の 32 MiB だけで、S12 の実測まで値は確定しない。
+- 個人用 Project の応答に `folder_id` が現れると、その取得全体が `todoist.invalid_field` で失敗する（B4-2）。Fixed の `due.date` が小文字の `t` などで返ると、同じく失敗する（B4-1）。どちらも公開資料に基づく判断で、Phase 8 で確認する。
+- [4B の残存リスク](#4b-の残存リスク) の、ヒープの使用量が件数の上限から厳密に決まらないこと、`dead_code` の `expect` を 4C で外すこと、4C まで Transport・ページングとの組み合わせを確かめられないことは変わらない。
+
+### Git の状態（B4 の反映の時点）
+
+- ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`（コミットなし）。
+- 変更（未ステージ）: `Cargo.lock`、`Cargo.toml`、`docs/README.md`、`docs/code-guide/README.md`、`docs/code-guide/overview.md`、`docs/phase-2.md`、`docs/phase-4-record.md`、`docs/phase-4.md`、`docs/roadmap.md`、`src/domain/error.rs`、`src/domain/tests.rs`、`src/domain/time.rs`、`src/lib.rs`。
+- 未追跡: `docs/code-guide/todoist-provider.md`、`src/providers/`。
+- Mermaid の検証に使ったファイル（mermaid 11.12.2 の tarball と展開物、確認用ページ）は scratchpad にだけ置き、リポジトリ・グローバル環境には何も加えていない。
+
+### 独立レビューへの引き継ぎ（B4 の反映の後）
+
+[初回の引き継ぎ](#4b-の独立レビューへの引き継ぎ) の重点と読む順に、次を加える。
+
+- B4-1: `is_fixed_form` の判定（11 バイト目と末尾）が、`parse_rfc3339_utc` の受理範囲のうち大文字の `T`・`Z` の形式だけを通すこと。精度・閏秒・範囲が解析関数の契約で検査されること。
+- B4-2: 個人用の `folder_id` の欠損・`null`・値の扱いと、ワークスペース用の契約が変わっていないこと。
+- B4-3: `DomainError` の追加が、入力値を保持・出力しない契約を保つこと。
+- B4-4: 詳細仕様 6.4 節の「未知の属性の入れ子」の記述と serde_json 1.0.154 のソースの一致。資源の消費を「ない」と書いていないこと。S12 の条件が測定に足りるか。
+- [詳細仕様 16.F 節](phase-4.md#16f-4b-の追加判断-b4-1b4-6-の反映2026-12-15) の変更の一覧と、Phase 2 の追記が保存の契約を変えていないこと。
+
+## 4B の独立レビュー R1 への対応
+
+独立レビュー R1 の総合判定は READY で、Critical・High・Medium は 0 件、Low は 3 件（4B-R1-N01〜N03）だった。2026-12-15 にユーザーが Low 3 件すべてへの対応を承認した（N03 は案 (b)）。実装者は Claude Code（Claude Opus 5.5）。
+
+作業の開始時に、ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、未コミットの作業ツリーの 86 ファイルの指紋を再計算し、R1 のレビュー対象 `a93ebb70ed31a015adfb9051619a7568ea2a730aa51e14ad5108b648e9c4a1d3` と一致することを確かめた。ファイルごとの一覧も [B4 の反映](#差分とコードの指紋b4-の反映) の時点と同じだった。
+
+承認された範囲だけを変えた。N01・N02 は文書だけで、製品コード・エラー分類・試験の期待値は変えていない。N03 は `LabelBudget` の消費のインターフェースだけを変え、`labels` の読み取りの順序と上限・分類の契約は変えていない。依存関係（`Cargo.toml`・`Cargo.lock`）は変えていない。仕様書の変更は [詳細仕様 16.G 節](phase-4.md#16g-4b-の独立レビュー-r1-への対応2026-12-15)、判断の経緯は [同 14 章](phase-4.md#14-追加承認が必要な事項) にある。4B は独立再レビュー R2・3 OS の CI・最終承認の前で、**Completed ではない**。コミット・push・PR 作成はしていない。Phase 4C には着手していない。
+
+### 指摘と対応
+
+| ID | 指摘 | 対応 | 変更 |
+| --- | --- | --- | --- |
+| 4B-R1-N01 | 6.4 節の「段数は本文のバイト数の半分以下なので、本文の上限（32 MiB）で抑えられる」は、閉じ括弧を欠いた入力と、確保容量・伸長・アロケーターを考えると成り立たない | 詳細仕様 6.4 節の「未知の属性の入れ子」の 3 と表の行、13 章を訂正した。閉じた入れ子（段数は本文の半分以下）と閉じ括弧を欠いた入力（本文近く）、論理的な使用量と確保容量、`Vec` の伸長とアロケーターの管理領域を区別し、本文の上限がプロセス全体のヒープの厳密な上限でないことを明記した。10.5 節の S12 に、32 MiB に近い閉じ括弧のない不正な JSON を加え、解析時間・メモリ使用量・エラー分類を測るとした | 文書だけ（`docs/phase-4.md`、本記録、コードガイド） |
+| 4B-R1-N02 | ページの最上位の既知の属性の重複の分類が、6.4 節の表と 7.4 節に書かれていない | 6.4 節の分類表と「最上位の属性の重複」、7.4 節の `todoist.invalid_page` に、`results`・`next_cursor` の重複はエラー位置なしの `todoist.invalid_page` と明記した。`next_cursor` の型不一致は `todoist.invalid_cursor`、要素の属性の重複は `todoist.invalid_field` のまま | 文書だけ。既存の `dto::a_repeated_attribute_is_rejected` が、Projects・Tasks の両方で最上位の重複を位置なしの `invalid_page`、要素の属性の重複を `results[0]` の `invalid_field` として確かめている。`decode::bodies_are_classified_by_the_table` が `next_cursor` の型不一致を `invalid_cursor` として確かめている |
+| 4B-R1-N03 | `LabelBudget::accept(after)` は渡された値をそのまま残りに設定するので、誤った値で残りが増え得る。不変条件が型で守られていない | 案 (b)。`accept(after)` と `after_one` を廃止し、引数のない `accept()` が内部の `checked_sub(1)` で 1 件だけ減らすようにした。試験の `accept(0)`・`accept(1)` は、試験専用の `with_remaining` に置き換えた | `src/providers/todoist/decode.rs`、`dto.rs` と試験 |
+
+### R1-N01 の根拠
+
+R1 の報告の実測値は、この作業環境に渡されていない（リポジトリと一時領域に R1 の報告は残っていない）。数値を作らないため、R1 の値はこの記録に転記していない。代わりに、同じ現象を scratchpad の別のプロジェクトで再現して測った。R1 の実測値は、報告を受けて追記する。
+
+2026-12-15 追記: ユーザーから R1 の報告値の提示と追記の承認を受け、[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正) に転記した。下の再現の計測とは測定条件・指標が異なり得るため、混同しない。
+
+- 方法: IE のコードではなく、同じ組み合わせ（serde_path_to_error 0.1.20 で包んだ serde_json 1.0.154 の `Deserializer::from_slice`、未知のキーを `IgnoredAny` で読み飛ばす derive の構造体、serde 1.0.229。リポジトリの `Cargo.lock` を写して同じ版で組んだ）。本文はページの最上位の未知の属性に配列の入れ子を置いた 32 MiB 弱（33,553,407〜33,553,408 バイト）。確保の要求の合計を数えるアロケーター（`realloc` は既定の「確保・複製・解放」で、移動する伸長は旧・新の領域を合わせて数える最悪の見積もり）と、`getrusage` の最大 RSS で測った。リリースビルド、macOS 26.6.2（arm64）、2 回ずつ実行し、同じ値だった。
+- 結果:
+
+| 本文 | 開いた段数の最大 | デコード中の確保の要求の最大 | 最大 RSS（本文の作成後 → デコード後） | 結果 | 時間 |
+| --- | --- | --- | --- | --- | --- |
+| 閉じた入れ子 | 約 1,678 万段（本文の半分） | 25,165,826 バイト（24.0 MiB） | 35,094,528 → 68,763,648 バイト（約 32 MiB 増） | 成功 | 約 57〜78 ms |
+| 閉じ括弧のない入れ子（`[` だけが続く） | 約 3,355 万段（本文の大きさ近く） | 50,331,650 バイト（48.0 MiB） | 35,094,528 → 102,350,848 バイト（約 64 MiB 増） | `Eof`（IE の分類では `todoist.invalid_json`） | 約 86 ms |
+
+- 読み取り: 閉じ括弧のない本文では、論理的な使用量（段数）が本文の大きさ近くになり、容量 32 MiB の `Vec` への伸長で旧 16 MiB と並存して確保の要求が 48 MiB に達し、RSS は本文の約 2 倍増えた。32 MiB の本文の上限はこのバッファの厳密な上限ではない。IE の経路（S12）での測定は 4D で行う。
+
+### R1-N03: LabelBudget のインターフェース
+
+| | 修正前 | 修正後 |
+| --- | --- | --- |
+| 残りの確認 | `after_one(&self) -> Option<u32>`（1 件消費した後の残り） | `is_exhausted(&self) -> bool`（残りが 0 か） |
+| 消費 | `accept(&self, after: u32)`（`after` をそのまま `remaining` に設定） | `accept(&self) -> Result<(), LabelLimit>`（内部で `checked_sub(1)`。0 なら状態を変えずに `Err(LabelLimit::Total)`） |
+| 途中の残りから始める | 試験が `accept(0)`・`accept(1)` で設定 | `#[cfg(test)] with_remaining(remaining: u32) -> Option<Self>`（`TOTAL` を超えれば `None`）。製品のビルドにはない |
+| 変わらないもの | `new()`、`TOTAL`、`accepted()`、`exceed()`、`take_exceeded()`（非公開）、`LabelLimit` | 同じ |
+
+公開範囲はどれも `pub(super)`（`providers::todoist` の中だけ）で、`dto.rs` の `LabelsSeed` が使うため、これより狭くできない。`take_exceeded` は非公開のまま。新しいエラー型は加えず、既存の `LabelLimit` を失敗の理由に使った。
+
+`LabelsSeed::visit_seq` の順序は変えていない。
+
+1. タスクの件数が 1,024 件か（`PerTask`）。
+2. 取得全体の残りが 0 か（`is_exhausted()`。`Total`）。
+3. どちらかなら `IgnoredAny` で次の要素の有無だけを確かめ、あれば `exceed` で上限を記録して失敗する（`PerTask` を優先）。`String` は作らない。
+4. どちらでもなければ `String` を 1 件読む。読めなければ（型不一致など）エラーを返し、予算は減らない。
+5. 読めた場合だけ `accept()` で 1 件消費してから、`push_within` で格納する。
+
+5 の `accept()` は、2 で残りがあることを確かめ、読み取りの間に予算を使う処理がないので失敗しない。失敗した場合は、2 と同じく取得全体の上限として記録して失敗する（`LabelsSeed::stop`）。失敗を握り潰さず、`unwrap`・`expect` も使わない。
+
+### R1-N03 の不変条件の根拠
+
+- **残りを任意の値にできない**: `remaining` は非公開のフィールドで、書き込むのは `new()`（`TOTAL`）、試験専用の `with_remaining`（`TOTAL` 以下だけ。`#[cfg(test)]` で製品のビルドにない）、`accept()`（`checked_sub(1)` の結果）の 3 箇所だけ。
+- **残りは増えない**: `accept()` は現在値から 1 を引いた値だけを書く。ほかに書く経路はない。
+- **0 での消費は失敗し、状態を変えない**: `checked_sub(1)` が `None` なら `?` で `Err(LabelLimit::Total)` を返し、`set` に届かない。`exceeded` も変えない（記録は呼び出し側の `exceed`）。
+- **panic・折り返しがない**: `checked_sub` を使い、算術の溢れの検査や `unwrap` に頼らない。
+- **`accepted()` が溢れない**: `remaining <= TOTAL` が常に成り立つので、`TOTAL - remaining` は 0 以上 `TOTAL` 以下。加算はしない。
+- **読み取りの失敗で消費しない**: `accept()` を呼ぶのは `next_element::<String>()` が `Some` を返した後だけ。
+- **返却しない**: 予算を増やす操作はない（取得の失敗時も返さない）。
+
+### R1-N03 の試験
+
+| 試験 | 確かめること |
+| --- | --- |
+| `decode::a_budget_only_goes_down_one_label_at_a_time`（新規） | 初期状態（残り `TOTAL`、受理 0、`is_exhausted` は偽）。消費ごとに残りがちょうど 1 減り、受理がちょうど 1 増える（3 回）。残り 1 から 0 への遷移。残り 0 での消費が `Err(LabelLimit::Total)` で、3 回試しても残り・受理・`exceeded` が変わらない |
+| `decode::a_test_budget_never_starts_above_the_total`（新規） | `with_remaining` が 0・1・`TOTAL − 1`・`TOTAL` を受け付け、`TOTAL + 1`・`u32::MAX` を拒否する |
+| `dto::only_labels_that_were_read_are_counted`（新規） | 残り 3 で、数値・`null`・配列・オブジェクト・真偽値のラベルが `results[0].labels[0]` の `invalid_field` になり、予算が減らない。3 ページにわたって 2 件・1 件を数え、次の 1 件が `too_many_labels` になって数えられず、`Vec` の容量も確保しない |
+| `decode::a_label_limit_comes_before_the_table`、`decode::no_error_or_record_shows_input` | `accept(1)`・`accept(0)` の代わりに `with_remaining(1)`・`with_remaining(0)` を使う（期待値は同じ） |
+| 既存の境界値・優先順位・容量の試験 | 1,024・1,025 件、累積 999,999・1,000,000・1,000,001 件、両上限が同じ要素で成り立つときの `PerTask`、容量の観測など。変更なしで PASS |
+
+変異試験: 次の 6 つの欠陥を 1 つずつ入れて Provider の試験を実行し、すべて検出された。毎回ファイルを元に戻し、SHA-256 が変更の前と同じことを確かめた。
+
+| 変異 | 検出した試験（失敗した数） |
+| --- | --- |
+| M1 `accept()` が数えない | 11 件（`a_budget_only_goes_down_one_label_at_a_time`、`only_labels_that_were_read_are_counted`、境界値の試験など） |
+| M2 0 で折り返す（`wrapping_sub`） | 1 件（`a_budget_only_goes_down_one_label_at_a_time`） |
+| M3 1 回で 2 件減らす | 10 件（同上と境界値の試験） |
+| M4 失敗した `accept()` が上限を記録する | 1 件（`a_budget_only_goes_down_one_label_at_a_time`） |
+| M5 `with_remaining` が `TOTAL` 超を受け付ける | 1 件（`a_test_budget_never_starts_above_the_total`） |
+| M6 読む前に数える | 7 件（`only_labels_that_were_read_are_counted`、`labels_must_be_an_array_of_strings` など） |
+
+### 依存関係の観察（報告だけ）
+
+R1 が報告した serde 1.0.229 の yanked を、ローカルの crates.io の索引のキャッシュ（`~/.cargo/registry/index/…/.cache/se/rd/serde`、最終更新 2026-12-09）で読み取りだけで確かめた。1.0.229 は yanked、1.0.226〜1.0.228 と 1.0.230 は yanked ではない。オンラインの索引の現在の状態は確かめていない。Cargo は `Cargo.lock` にある yanked の版をそのまま使うので、`--locked` のビルド・試験・CI は影響を受けない（今回の検証もすべて 1.0.229 で行った）。新たに依存を解決すると 1.0.229 は選ばれない。依存関係の更新は承認されていないため、`Cargo.toml`・`Cargo.lock` は変えていない。更新するかどうかは、別途ユーザーの判断を受ける。
+
+### 変更したファイル（R1 への対応）
+
+| ファイル | 変更 | 理由 |
+| --- | --- | --- |
+| `src/providers/todoist/decode.rs` | `after_one`・`accept(after)` を廃止し、`is_exhausted`・`accept()`・試験専用の `with_remaining` を追加。不変条件の説明 | N03 |
+| `src/providers/todoist/dto.rs` | `LabelsSeed::visit_seq` を新しいインターフェースに合わせ（順序は同じ）、上限の記録と失敗を `LabelsSeed::stop` にまとめた | N03 |
+| `src/providers/todoist/decode/tests.rs` | 試験 2 件の追加、`accept(1)`・`accept(0)` の置き換え | N03 |
+| `src/providers/todoist/dto/tests.rs` | 試験 1 件の追加 | N03 |
+| `docs/phase-4.md` | 冒頭、6.4・7.4・10.5・13・14・17 章、16.G 節 | N01〜N03 |
+| `docs/phase-4-record.md` | 本節、進捗の表、4B の主要な型と設計判断の表の `LabelBudget` の記述 | N01〜N03 |
+| `docs/code-guide/todoist-provider.md` | `LabelBudget` の説明・呼び出し図・所有の図・2 つのシーケンス図、エラー分類の図と説明、未知の属性のヒープ、読む順 | N01〜N03 |
+| `docs/code-guide/README.md`、`docs/README.md`、`docs/roadmap.md` | 照合した作業ツリー（R1 の後）、4B の状態の表示 | 記録 |
+
+承認の範囲外の変更はない。
+
+### 再検証の結果（R1 への対応）
+
+2026-12-15、macOS 26.6.2（arm64）、rustc・cargo 1.100.1、clippy 0.1.100、PostgreSQL 18.7（Homebrew）、Mermaid の解析は Claude Code の内蔵ブラウザ。エージェント（Claude Code）の Bash ツールで実行した。対象は `phase-4/4b-todoist-dto` の作業ツリー（HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、未コミット）。
+
+| 検証 | 結果 | 件数の変化 |
+| --- | --- | --- |
+| `cargo fmt --all --check` | PASS | — |
+| `cargo clippy --locked --all-targets -- -D warnings` | PASS | — |
+| `cargo clippy --locked --all-targets --features postgres-tests -- -D warnings` | PASS | — |
+| `cargo test --locked` | PASS（ライブラリ 248 件、`main` 0 件、CLI 11 件、doctest 0 件。子プロセスでの再実行 4 回は含めない） | ライブラリ 245 → 248 件（N03 の 3 件）。Provider は DTO 15 件・デコード 11 件・変換 26 件。CLI は変わらない |
+| PostgreSQL 結合試験（`IE_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin IE_TEST_SOCKET_DIR=<scratchpad>/pg3 cargo test --locked --features postgres-tests --test postgres`） | PASS（子プロセスでの再実行 3 回は含めない。終了後、ソケットディレクトリは空で、`ipcs -m` に共有メモリは残っていない） | 140 件のまま |
+| 追加した試験 | PASS（`decode::a_budget_only_goes_down_one_label_at_a_time`、`decode::a_test_budget_never_starts_above_the_total`、`dto::only_labels_that_were_read_are_counted`）と、変異 6 件の検出 | 3 件増 |
+| `git diff --check` と、未追跡ファイルの行末空白・末尾の空行 | PASS（未追跡は `src/providers/` の 9 ファイルと `docs/code-guide/todoist-provider.md`） | — |
+| Mermaid の構文解析 | PASS。B4 の反映と同じ mermaid 11.12.2 のバンドル（SHA-256 `d0830a6c…`）を内蔵ブラウザで読み込み、ルート README と `docs/` の 21 文書の全 41 図（flowchart 21・sequence 20）を `mermaid.parse` で解析した。更新した図に新しいインターフェース（`is_exhausted`・`accept()`）が入り、`after_one` が残っていないことも確かめた。わざと壊した対照の 2 図はエラーになった。確認用ページは `127.0.0.1` だけで一時的に配信し、検証の後に止めた | 41 図のまま（更新したのは既存の 4 図） |
+| 相対リンクと見出しアンカー | PASS。ルート README と `docs/` の Markdown 計 21 文書の相対リンク 844 件を、これまでと同じ自作スクリプト（GitHub のアンカーの規則）で照合し、失敗 0 | 832 → 844 件（仕様書・記録・ガイド・ガイドの README・文書一覧の R1 の節への参照など 12 件） |
+| 修正前とのファイル単位の差分 | PASS（下の「差分とコードの指紋」） | — |
+| コードの指紋の再計算 | PASS（同上） | — |
+
+### 差分とコードの指紋（R1 への対応）
+
+| 対象 | ファイル数 | 指紋（SHA-256） |
+| --- | --- | --- |
+| 修正前（R1 のレビュー対象） | 86 | `a93ebb70ed31a015adfb9051619a7568ea2a730aa51e14ad5108b648e9c4a1d3`（作業の開始時に再計算して一致） |
+| 修正後（作業ツリー、macOS、改行の変換なし） | 86 | `1b5316eed07f44c110d8875c5c609080f964a6aaf73861cc23abe6e9ee2232fd` |
+
+修正前から 82 ファイルは同一で、次の 4 ファイルだけが変わった。行数は修正前の写しとの `diff -u` の追加・削除の行数。
+
+2026-12-15 訂正（4B-R2-N02）: 当初の行数は空行の追加を数えていなかった（`^[-+][^-+]` で数えたため）。下の表は `diff -u` の実際の値に訂正した。当初の値は decode.rs +30・−8、decode/tests.rs +55・−5、dto.rs +36・−24、dto/tests.rs +35・−0。これは R1 の対応（R1 のレビュー対象から R2 のレビュー対象まで）の差分で、[R2 への対応](#4b-の独立再レビュー-r2-への対応) の試験の追加による差分とは別である。
+
+| ファイル | 追加・削除 | SHA-256（修正後） |
+| --- | --- | --- |
+| `src/providers/todoist/decode.rs` | +31・−8 | `db671649a67b1acd23ebe6b5d64635b7074a151794793f38124d1193efce9f9f` |
+| `src/providers/todoist/decode/tests.rs` | +58・−5 | `6a1d15827b63c3de55919d087242356a1220fb86cc4d8ff5a3f08d67995492c3` |
+| `src/providers/todoist/dto.rs` | +37・−24 | `98816b81502a18497d05094256b7a9302c1a7f8597382f9d1f83587aa4ca9d7a` |
+| `src/providers/todoist/dto/tests.rs` | +36・−0 | `a5027d972323fa054dc7eabac1e37c45a4fb7bdafe2ab475f01c3d6df3ec48bf` |
+
+`Cargo.toml`・`Cargo.lock`・`src/domain/`・`src/lib.rs`・`tests/`・`migrations/` は修正前と同じ。
+
+### 未検証事項・残存リスク（R1 への対応の後）
+
+| 項目 | 結果 | 理由・予定 |
+| --- | --- | --- |
+| R1 の実測値の転記 | 未実施（2026-12-15 に転記した） | R1 の報告がこの作業環境にない。再現の計測で代え、報告を受けて追記する。追記: [R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正) に転記した |
+| 独立再レビュー R2 | NOT RUN | 次の工程 |
+| 3 OS の CI、Windows・Ubuntu での通常試験 | NOT RUN | コミット・push をしていない（ユーザーの指示による） |
+| 負荷試験 S12（閉じ括弧のない 32 MiB の不正な JSON を含む） | NOT RUN | 4D |
+| ユーザーによる主要コードの理解確認・最終承認 | 未実施 | R2 の後 |
+
+- 未知の属性の読み飛ばしの確保量は、閉じ括弧のない本文で本文の大きさを超え得る（再現の計測で 32 MiB 弱の本文に対し確保の要求の最大 48 MiB、RSS の増加 約 64 MiB）。上限を設けない判断（B4-4 (a)）のままで、値は S12 で確かめる。複数の取得処理の合計は Phase 6 のメモリ予算で扱う。
+- `LabelsSeed` の 5 の `accept()` の失敗の分岐は、2 の確認があるため試験で到達できない。到達した場合も `too_many_labels` として失敗し、値を作り続けない。
+- serde 1.0.229 は、ローカルの索引で yanked と表示される。`--locked` での検証には影響しないが、依存の更新の要否は未判断。2026-12-15 追記: 4B の完了後・4C の開始前の独立した依存関係の保守作業として扱うことが承認された（[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正)）。
+- [B4 の反映の後](#未検証事項残存リスクb4-の反映の後) の残存リスクは変わらない。
+
+### Git の状態（R1 への対応の時点）
+
+- ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`（コミットなし）。
+- 変更（未ステージ）: `Cargo.lock`、`Cargo.toml`、`docs/README.md`、`docs/code-guide/README.md`、`docs/code-guide/overview.md`、`docs/phase-2.md`、`docs/phase-4-record.md`、`docs/phase-4.md`、`docs/roadmap.md`、`src/domain/error.rs`、`src/domain/tests.rs`、`src/domain/time.rs`、`src/lib.rs`。
+- 未追跡: `docs/code-guide/todoist-provider.md`、`src/providers/`。
+- 計測の別プロジェクト、変異試験のスクリプト、Mermaid の確認用ファイルは scratchpad にだけ置き、リポジトリ・グローバル環境には何も加えていない。
+
+### 独立再レビュー R2 への引き継ぎ
+
+- N03: `LabelBudget` の書き込みの経路が `new`・`with_remaining`（試験だけ）・`accept()` の 3 つだけであること、`accept()` の 0 での振る舞い、`LabelsSeed::visit_seq` の順序が修正前と同じであること（`is_exhausted` が旧 `after_one` の `None` と同じ判定であること）、`LabelsSeed::stop` の 2 つの呼び出し、公開範囲。
+- N03 の試験と変異試験の対応（上の表）。到達できない失敗の分岐の扱いが妥当か。
+- N01: 詳細仕様 6.4 節の「未知の属性の入れ子」の 3 と 13 章の記述が、再現の計測と矛盾しないか。R1 の実測値と照合し、記録に転記する値。S12 の条件が測定に足りるか。（2026-12-15 追記: R1 の報告値は転記済み。[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正) の引き継ぎを参照）
+- N02: 6.4 節の表と 7.4 節の記述が、`kind_of` と `a_repeated_attribute_is_rejected` の期待値に一致するか。
+- 7.4 節の `todoist.invalid_json` の説明に「入れ子が深すぎる」が残っている。分類としては正しい（serde_json の深さの超過は `Syntax`）が、6.4 節のとおり IE の経路では起きない。今回の承認の範囲外のため変えていない。訂正するかは R2 とユーザーの判断による。（2026-12-15 追記: ユーザーの承認を受けて訂正した。[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正)）
+- serde 1.0.229 の yanked への対応の要否。（2026-12-15 追記: 4B の完了後・4C の開始前の依存関係の保守として扱う。[R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正)）
+
+## 4B の R2 前の文書の最終修正
+
+2026-12-15、独立再レビュー R2 の前に、ユーザーが文書の最終修正 3 件を承認した。文書だけの修正で、エラー分類・製品コード・試験・依存関係（`Cargo.toml`・`Cargo.lock`）は変えていない。仕様書の変更は [詳細仕様 16.H 節](phase-4.md#16h-4b-の-r2-前の文書の最終修正2026-12-15)、判断の経緯は [同 14 章](phase-4.md#14-追加承認が必要な事項) にある。4B は **Completed ではない**。コミット・push・PR 作成はしていない。Phase 4C には着手していない。
+
+作業の開始時に、86 ファイルのコードの指紋が R1 への対応の後の値 `1b5316eed07f44c110d8875c5c609080f964a6aaf73861cc23abe6e9ee2232fd` と同じで、ファイルごとの一覧も同じことを確かめた。
+
+### 独立レビュー R1 の計測値
+
+独立レビュー R1 の報告にある値を、報告のまま転記する。R1 の報告によれば、serde_json 1.0.154 を使う別のクレートでの計測で、指標は「確保量のピーク」である。そのほかの測定条件（OS、ビルドの種類、確保量の数え方など）は、この記録では確かめていないため書かない。
+
+| 入力 | 本文サイズ | 確保量のピーク |
+| --- | ---: | ---: |
+| 閉じた入れ子 | 8,388,608 B | 4,194,304 B |
+| 閉じない入れ子 | 8,388,608 B | 8,388,656 B |
+| 閉じない入れ子 | 33,554,431 B | 33,554,480 B |
+
+- 最後の入力は `Eof` で失敗した。
+- IE を通して、未知の属性の下に閉じない開き括弧を 1,000,000 個置いた本文は、位置 `?` の `todoist.invalid_json` になった。
+
+R1 の報告値と、実装担当の再現の計測（[R1-N01 の根拠](#r1-n01-の根拠)）は、測定条件・指標が異なり得る。再現の計測の指標は「確保の要求の最大」（移動する伸長では旧・新の領域を合わせて数える）と最大 RSS で、R1 の「確保量のピーク」と同じ指標かどうかは確かめていない。このため、2 つの値を比べたり、差の理由を推測したりしない。条件をそろえた計測は、4D の負荷試験 S12 で行う（詳細仕様 10.5 節）。
+
+### 7.4 節の訂正
+
+`todoist.invalid_json` の説明の「入れ子が深すぎる」を、次の 3 点を区別する記述に改めた。エラー分類と製品コードは変えていない。
+
+1. 通常のデシリアライズ（値を読む属性）で serde_json の再帰の深さの制限（128）に達した場合は、`todoist.invalid_json` に分類する（`classify()` は `Syntax`）。
+2. 未知の属性の `IgnoredAny` による読み飛ばしは反復で行われ、この深さの制限は適用されない。
+3. 現在の DTO の構造で深さの制限に達する経路があるかどうかは、分類の規則とは別の問題である（詳細仕様 6.4 節の「未知の属性の入れ子」の 1・2）。
+
+既存の `decode::unknown_attributes_are_skipped_at_any_depth` が、1 の前提（値として読む 128 段の入れ子が `Syntax` になること）と 2（読み飛ばしは 128 段を超える入れ子も受理し、その下の不正な JSON は位置 `?` の `invalid_json` になること）を確かめている。試験は変えていない。
+
+### serde 1.0.229 の yanked
+
+4B の完了後・4C の開始前の、独立した依存関係の保守作業として扱う（詳細仕様 11 章・14 章）。今回は `Cargo.toml`・`Cargo.lock` を変えていない。更新先の版は別途調査し、承認を受ける。
+
+### 変更した文書（R2 前の修正）
+
+| ファイル | 変更 |
+| --- | --- |
+| `docs/phase-4.md` | 冒頭、6.4 節（未知の属性の入れ子の 3）、7.4 節（`todoist.invalid_json`）、10.5 節（S12）、11 章（serde の保守の時期）、13 章、14 章、16.H 節、17 章 |
+| `docs/phase-4-record.md` | 本節、進捗の表、[R1 への対応](#4b-の独立レビュー-r1-への対応) の節への追記（R1 の値の転記先、7.4 節と serde の扱いへの参照） |
+| `docs/README.md`、`docs/roadmap.md` | 4B の状態の表示、serde の保守の時期 |
+
+コードガイドは変えていない（計測値と 7.4 節の記述を含まない）。Mermaid の図も変えていない。
+
+### 検証の結果（R2 前の修正）
+
+2026-12-15、macOS 26.6.2（arm64）。エージェント（Claude Code）の Bash ツールで実行した。対象は `phase-4/4b-todoist-dto` の作業ツリー（HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、未コミット）。
+
+| 検証 | 結果 |
+| --- | --- |
+| コードの指紋（86 ファイル） | PASS。`1b5316eed07f44c110d8875c5c609080f964a6aaf73861cc23abe6e9ee2232fd` のまま |
+| 製品コード・試験・依存関係が変わっていないこと | PASS。`src/`・`tests/`・`migrations/`・`build.rs`・`Cargo.toml`・`Cargo.lock`・`rust-toolchain.toml` の 86 ファイルの SHA-256 の一覧が、作業の開始時と同一 |
+| 文書の変更範囲 | PASS。作業の開始時の README と `docs/` の写し（21 文書）と比べ、変わったのは `docs/phase-4.md`（+33・−7 行）、`docs/phase-4-record.md`（+86・−6 行）、`docs/README.md`（+1・−1 行）、`docs/roadmap.md`（+1・−1 行）だけ。コードガイドと `docs/phase-2.md` は変わっていない |
+| `git diff --check` と、未追跡ファイルの行末空白・末尾の空行 | PASS |
+| 相対リンクと見出しアンカー | PASS。ルート README と `docs/` の 21 文書の相対リンク 863 件を、これまでと同じ自作スクリプト（GitHub のアンカーの規則）で照合し、失敗 0（R1 への対応の後の 844 件から、16.H 節・本節への参照などで 19 件増） |
+| Mermaid の構文 | N/A。図を変えていない。README と `docs/` から抽出した全 41 図（と対照の 2 図）の一覧が、[R1 への対応](#再検証の結果r1-への対応) で mermaid 11.12.2 により解析して PASS とした一覧と、SHA-256 で一致した |
+| `cargo fmt`・Clippy・`cargo test`・PostgreSQL 結合試験 | NOT RUN。コードを変えておらず（指紋が同じ）、今回の検証の対象に含まれない。直近の結果は [R1 への対応の再検証](#再検証の結果r1-への対応)（いずれも PASS） |
+
+### 未検証事項・残存リスク（R2 前の修正の後）
+
+- 独立再レビュー R2、3 OS の CI、ユーザーによる主要コードの理解確認と最終承認、負荷試験 S12 は NOT RUN または未実施のまま（[R1 への対応の後](#未検証事項残存リスクr1-への対応の後) のとおり）。
+- 未知の属性の読み飛ばしの確保量は、閉じない入れ子で本文の大きさを上回り得る（R1 の報告値でも再現の計測でも、それぞれの指標で上回った）。条件をそろえた値は S12 まで確定しない。
+- serde 1.0.229 は yanked のまま使っている。`--locked` のビルドと試験は影響を受けない。更新は 4B の完了後・4C の開始前に行う。
+
+### Git の状態（R2 前の修正の時点）
+
+- ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`（コミットなし）。
+- 変更（未ステージ）・未追跡のファイルの一覧は [R1 への対応の時点](#git-の状態r1-への対応の時点) と同じ。
+
+### 独立再レビュー R2 への引き継ぎ（R2 前の修正の後）
+
+R1 への対応の項目は [その引き継ぎ](#独立再レビュー-r2-への引き継ぎ) のとおりで、そのうち R1 の値の転記・7.4 節・serde の 3 点は本節で対応した。加えて次を確かめる。
+
+- 6.4 節・13 章で、R1 の報告値と再現の計測が分けて書かれ、比べたり合わせたりしていないか。確かめていない R1 の測定条件を補っていないか。
+- 7.4 節の 3 点の区別が、6.4 節の「未知の属性の入れ子」の 1・2、分類表（`Syntax` → `todoist.invalid_json`）、`decode::unknown_attributes_are_skipped_at_any_depth` と一致するか。
+- serde の保守が 11 章・14 章で 4B の範囲外（4B の完了後・4C の開始前）とされ、`Cargo.toml`・`Cargo.lock` が変わっていないか。
+
+## 4B の独立再レビュー R2 への対応
+
+独立再レビュー R2 の総合判定は READY だった。R1 の指摘 3 件（4B-R1-N01〜N03）はすべて Resolved で、新しい指摘は Low 2 件（4B-R2-N01・N02）だった。2026-12-15 にユーザーが 2 件への対応を承認した。
+
+試験と文書だけを変えた。製品コード、`Cargo.toml`・`Cargo.lock`、Migration、承認済みの契約は変えていない。4B は差分に限った独立の最終確認・3 OS の CI・最終承認の前で、**Completed ではない**。コミット・push・PR 作成はしていない。Phase 4C には着手していない。
+
+作業の開始時に、86 ファイルのコードの指紋が R2 のレビュー対象 `1b5316eed07f44c110d8875c5c609080f964a6aaf73861cc23abe6e9ee2232fd` と同じで、ファイルごとの一覧も [R2 前の文書の最終修正](#4b-の-r2-前の文書の最終修正) の時点と同じことを確かめた。
+
+### 指摘と対応（R2）
+
+| ID | 指摘 | 対応 | 変更 |
+| --- | --- | --- | --- |
+| 4B-R2-N01 | 上限にちょうど達して正常に終わるデコードの後に `exceeded` が残らないことを確かめる回帰試験がない。R2 の変異 X18（`LabelsSeed` で上限に達した時点で `exceed` を呼ぶ）は既存の試験で検出されなかった | 回帰試験 `decode::tests::reaching_a_label_limit_leaves_nothing_for_the_next_error` を追加した。X18 を検出することを、複写した作業ツリーで確かめた | `src/providers/todoist/decode/tests.rs`（試験だけ） |
+| 4B-R2-N02 | [R1 への対応](#4b-の独立レビュー-r1-への対応) の差分の行数が、実際の `diff -u` の値と違う | 実際の値に訂正し、訂正の理由と当初の値を残した（下の「R2-N02 の訂正」） | 本記録だけ |
+
+### R2-N01 の試験
+
+`reaching_a_label_limit_leaves_nothing_for_the_next_error` は、次の 3 つの場合のそれぞれで、1 つの `LabelBudget` を使い回して、正常なデコードの後に無関係な構文エラーをデコードする。
+
+| 場合 | 予算 | 正常なデコード（ページごとの各タスクのラベル数） | 正常終了の後の受理件数 |
+| --- | --- | --- | --- |
+| 1 タスクのラベルが 1,024 件ちょうど | `LabelBudget::new()` | `[1,024]` | 1,024 |
+| 累積が 1,000,000 件ちょうど | `with_remaining(3)` | `[1]`、`[0, 2]` の 2 ページ | 1,000,000 |
+| 残り 0 で空の `labels` | `with_remaining(0)` | `[0]`、`[0, 0]` の 2 ページ | 1,000,000（変わらない） |
+
+確かめること:
+
+- 正常なデコードが成功し、変換後の各タスクのラベル数が入力どおりであること。
+- 正常終了の後、`exceeded` が `None` で、受理件数が上の表のとおりであること（予算の消費は既存の契約どおり、読めたラベルの数だけ）。
+- 続けて、ラベルを含まない構文エラーの本文 2 つ（`{"results": [], "next_cursor": nul}` は位置 `next_cursor`、`{"results": [` は位置 `results`）を同じ予算でデコードすると、どちらも `todoist.invalid_json` になり、`invalid_field`・`too_many_labels` にならないこと。受理件数は変わらず、`exceeded` は `None` のままであること。
+
+分類の確認は `exceeded` の確認より先に行う。上限が残った場合に外から見える影響（誤分類）として失敗させるためである。`exceeded` は正常終了の直後に読み取り、その値が `None` であることも最後に確かめる。
+
+### X18 の変異試験
+
+- **方法**
+  - 作業ツリーの追跡ファイルと未追跡ファイル（`.gitignore` の対象を除く 114 ファイル）を scratchpad に複写した。ビルドのキャッシュ（`target`）は、APFS の複製で別のディレクトリに写した。
+  - 複写の `src/providers/todoist/dto.rs` の `LabelsSeed::visit_seq` で、`if let Some(limit) = limit {` の直後に `self.budget.exceed(limit);` を加えた。
+  - `CARGO_TARGET_DIR` を複写のキャッシュに向けて、Provider の試験を実行した。リポジトリのファイルとビルドのキャッシュには、変異を入れていない。
+- **結果**
+
+| 実行（すべて複写で X18 を入れた状態） | 結果 |
+| --- | --- |
+| Provider の試験すべて | 53 件中 52 件 PASS。新しい試験 1 件だけが FAIL し、1 つ目の場合で分類が `(InvalidField, "next_cursor")`（期待は `(InvalidJson, "next_cursor")`）になった。既存の 52 件は X18 を検出しない（R2 の観察と同じ） |
+| 1 つ目の場合を除く（複写の試験だけを一時的に変えた） | FAIL。累積 1,000,000 件の場合が単独で検出し、分類は `(TooManyLabels, "next_cursor")` |
+| 1・2 つ目の場合を除く（同上） | FAIL。残り 0 の空の `labels` の場合が単独で検出し、分類は `(TooManyLabels, "next_cursor")` |
+
+- **後始末**
+  - 実行の後、リポジトリの 86 ファイルの SHA-256 の一覧が実行の前と同じであることを確かめた。
+  - リポジトリの `dto.rs` は `98816b81502a18497d05094256b7a9302c1a7f8597382f9d1f83587aa4ca9d7a`（R2 のレビュー対象と同じ）。
+  - 複写とそのビルドのキャッシュは削除した。
+
+### R2-N02 の訂正
+
+[R1 への対応の「差分とコードの指紋」](#差分とコードの指紋r1-への対応) の行数を、R1 のレビュー対象から R2 のレビュー対象までの `diff -u` の実際の値に訂正した。当初の値は、空行の追加を数えていなかった（追加・削除の行を `^[-+][^-+]` で数えたため）。B4 の反映の記録には行数を書いておらず、R2 前の文書の最終修正の行数は空行も数える方法（Python の `difflib`）で数えている。
+
+| ファイル | 当初の記録 | 訂正後 | うち空行の追加 |
+| --- | --- | --- | --- |
+| `src/providers/todoist/decode.rs` | +30・−8 | +31・−8 | 1 |
+| `src/providers/todoist/decode/tests.rs` | +55・−5 | +58・−5 | 3 |
+| `src/providers/todoist/dto.rs` | +36・−24 | +37・−24 | 1 |
+| `src/providers/todoist/dto/tests.rs` | +35・−0 | +36・−0 | 1 |
+
+これは R1 の対応の差分の訂正で、今回の試験の追加による差分（下の「差分とコードの指紋（R2 への対応）」）とは別である。
+
+### 変更したファイル（R2 への対応）
+
+| ファイル | 変更 | 理由 |
+| --- | --- | --- |
+| `src/providers/todoist/decode/tests.rs` | 回帰試験 1 件の追加（+52・−0） | R2-N01 |
+| `docs/phase-4-record.md` | 本節、R1 の行数の訂正、進捗の表 | R2-N01・N02 |
+| `docs/code-guide/todoist-provider.md` | `LabelBudget` の説明に、上限にちょうど達して正常に終わるデコードは `exceeded` を設定しないことと、その試験 | R2-N01 |
+| `docs/README.md`、`docs/roadmap.md` | 4B の状態の表示 | 記録 |
+
+`docs/phase-4.md` は変えていない（契約も試験の項目も変わらない）。Mermaid の図も変えていない。
+
+### 再検証の結果（R2 への対応）
+
+2026-12-15、macOS 26.6.2（arm64）、rustc・cargo 1.100.1、clippy 0.1.100、PostgreSQL 18.7（Homebrew）。エージェント（Claude Code）の Bash ツールで実行した。対象は `phase-4/4b-todoist-dto` の作業ツリー（HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`、未コミット）。
+
+| 検証 | 結果 | 件数の変化 |
+| --- | --- | --- |
+| `cargo fmt --all --check` | PASS | — |
+| `cargo clippy --locked --all-targets -- -D warnings` | PASS | — |
+| `cargo clippy --locked --all-targets --features postgres-tests -- -D warnings` | PASS | — |
+| `cargo test --locked` | PASS（ライブラリ 249 件、`main` 0 件、CLI 11 件、doctest 0 件。子プロセスでの再実行 4 回は含めない） | ライブラリ 248 → 249 件（R2-N01 の 1 件）。Provider は 52 → 53 件（デコード 11 → 12 件）。CLI は変わらない |
+| PostgreSQL 結合試験（`IE_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin IE_TEST_SOCKET_DIR=<scratchpad>/pg4 cargo test --locked --features postgres-tests --test postgres`） | PASS（子プロセスでの再実行 3 回は含めない。終了後、ソケットディレクトリは空で、`ipcs -m` に共有メモリは残っていない） | 140 件のまま |
+| 追加した試験 | PASS（`decode::tests::reaching_a_label_limit_leaves_nothing_for_the_next_error`） | 1 件増 |
+| X18 の変異試験 | PASS（新しい試験が検出し、3 つの場合がそれぞれ単独で検出した。上の「X18 の変異試験」） | — |
+| `git diff --check` と、未追跡ファイルの行末空白・末尾の空行 | PASS（未追跡は `src/providers/` の 9 ファイルと `docs/code-guide/todoist-provider.md`） | — |
+| 相対リンクと見出しアンカー | PASS。ルート README と `docs/` の 21 文書の相対リンク 871 件を、これまでと同じ自作スクリプト（GitHub のアンカーの規則）で照合し、失敗 0 | 863 → 871 件（R2 への対応の節への参照など 8 件増） |
+| Mermaid の構文 | N/A。図を変えていない。README と `docs/` から抽出した全 41 図（と対照の 2 図）の一覧が、R1 への対応で mermaid 11.12.2 により解析して PASS とした一覧と、SHA-256 で一致した | 41 図のまま |
+| コードの指紋の再計算と、修正前とのファイル単位の差分 | PASS（下の「差分とコードの指紋（R2 への対応）」） | — |
+
+### 差分とコードの指紋（R2 への対応）
+
+| 対象 | ファイル数 | 指紋（SHA-256） |
+| --- | --- | --- |
+| 修正前（R2 のレビュー対象） | 86 | `1b5316eed07f44c110d8875c5c609080f964a6aaf73861cc23abe6e9ee2232fd`（作業の開始時に再計算して一致） |
+| 修正後（作業ツリー、macOS、改行の変換なし） | 86 | `a2848e6d2044180b6405d944582cc46e9f02b31eed171b1ca47820b4fb942cf1` |
+
+- 86 ファイルのパスの一覧は同じで、85 ファイルの SHA-256 は修正前と同じだった。変わったのは `src/providers/todoist/decode/tests.rs` だけである（`6a1d15827b63c3de55919d087242356a1220fb86cc4d8ff5a3f08d67995492c3` → `2039a02c96e9cb3a84bb949fa436183404d9586d2463b53726d248e135a60de6`、`diff -u` で +52・−0）。
+- このファイルは `decode.rs` の `#[cfg(test)] mod tests;` からだけ読み込まれる試験のモジュールで、製品のビルドに入らない。指紋の変化の原因は、この試験の追加だけである。
+- `decode.rs`・`dto.rs`・`convert.rs`・`mod.rs`・`test_support.rs`、`src/domain/`、`src/lib.rs`、`tests/`、`migrations/`、`Cargo.toml`・`Cargo.lock` の SHA-256 は修正前と同じ。
+
+### 未検証事項・残存リスク（R2 への対応の後）
+
+| 項目 | 結果 | 理由・予定 |
+| --- | --- | --- |
+| 差分に限った独立の最終確認 | NOT RUN | 次の工程 |
+| 3 OS の CI、Windows・Ubuntu での通常試験 | NOT RUN | コミット・push をしていない（ユーザーの指示による） |
+| 負荷試験 S12 | NOT RUN | 4D |
+| ユーザーによる主要コードの理解確認・最終承認 | 未実施 | 最終確認の後 |
+
+- X18 の検出は、複写した作業ツリーでの変異試験で確かめた。リポジトリの製品コードに変異を入れた実行はしていない。
+- [R2 前の文書の最終修正の後](#未検証事項残存リスクr2-前の修正の後) の残存リスク（未知の属性の読み飛ばしの確保量、serde 1.0.229 の yanked）は変わらない。
+
+### Git の状態（R2 への対応の時点）
+
+- ブランチ `phase-4/4b-todoist-dto`、HEAD `5e2ec47f06ac3c317803b926be84d24edf28603c`（コミットなし）。
+- 変更（未ステージ）・未追跡のファイルの一覧は [R1 への対応の時点](#git-の状態r1-への対応の時点) と同じ。
+- 変異試験の複写、ログ、確認用のファイルは scratchpad にだけ置き、リポジトリとグローバル環境には何も加えていない。
+
+### 差分に限った独立の最終確認への引き継ぎ
+
+- 対象は R2 のレビュー対象（コードの指紋 `1b5316ee…`）からの差分で、`src/providers/todoist/decode/tests.rs` の試験 1 件（+52・−0）と、文書 4 ファイル（`docs/phase-4-record.md`、`docs/code-guide/todoist-provider.md`、`docs/README.md`、`docs/roadmap.md`）だけ。
+- R2-N01: 3 つの場合が依頼の条件（1 タスク 1,024 件、累積 1,000,000 件、残り 0 での空の `labels`）を満たし、それぞれが X18 を単独で検出すること。分類・受理件数・`exceeded` の期待値が既存の契約と一致すること。
+- R2-N02: 訂正後の行数が R1 の対応の `diff -u` と一致し、今回の差分と混同していないこと。
+- 製品コード・依存関係・Migration が変わっていないこと、4B が Completed になっていないこと。

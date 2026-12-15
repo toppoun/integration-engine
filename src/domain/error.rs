@@ -28,6 +28,10 @@ pub enum DomainError {
     FractionDigits(&'static str),
     #[error("{0} is outside the years 0000 to 9999 that RFC 3339 can show in UTC")]
     Rfc3339Year(&'static str),
+    #[error("{0} is not a date in the form YYYY-MM-DD")]
+    Date(&'static str),
+    #[error("{0} is not a local date and time in the form YYYY-MM-DDThh:mm:ss")]
+    LocalDateTime(&'static str),
     #[error("API key ID must be an RFC 9562 UUID version 7")]
     ApiKeyId,
     #[error("API key name must be from 1 to 100 characters")]

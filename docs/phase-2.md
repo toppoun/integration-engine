@@ -4,6 +4,8 @@
 
 CI #12 は全 4 ジョブが PASS。修正済み手順による Docker 実機再検証も PASS。2026-12-06 にユーザーが主要コードの理解・実装・検証結果を承認し、Phase 2 は **Completed** となった。Git への最終反映は未完了（2026-12-06 の記録時点）。2026-12-11 追記: その後、PR #4 で `main` にマージ済み。マージコミットは `daf03af4231f8ea701caf7c1580a25b207e1c55c`（2026-12-06 22:53 +0900、親は `f645563` と `77b17b1`）。[Phase 2 の完了承認](phase-2-record.md#レビューと完了承認) · [Git への最終反映](phase-2-record.md#git-への最終反映)
 
+2026-12-15 追記: Phase 4B の追加判断 B4-1・B4-2 をユーザーが承認し、Todoist の応答から変換するときの受理条件を [Todoist Projects](#todoist-projects) の `folder_id` と [Due、Deadline、Duration](#duedeadlineduration) の `due_datetime` の行、[残存する制約と未確認事項](#残存する制約と未確認事項) に明記した。保存の契約（カラム、型、NULL 可否、CHECK、Domain 型）は変えていない。判断の理由と経緯は [Phase 4 の詳細仕様 14 章](phase-4.md#14-追加承認が必要な事項) にある。
+
 ## 永続化の範囲と参照整合性
 
 Phase 2 で Connections、Resource States、Todoist Projects、Todoist Tasks のスキーマ・型・保存処理と Migration 基盤を整備する。API Keys は Phase 3、Credentials は Phase 5 で必要になった段階に Migration で追加する。
@@ -64,7 +66,7 @@ IE が定義する日時カラムは、タイムゾーンなしを `TIMESTAMP(6)
 | `color` | `TEXT` | 不可 | `color`、文字列・必須 | 色名を保持 |
 | `parent_id` | `TEXT` | 可 | 個人用は `parent_id` が必須の文字列または `null`。ワークスペース用は省略可で `null` のみ | 個人用は親 ID を保持し、ルートは NULL。ワークスペース用は省略・`null` とも NULL |
 | `workspace_id` | `TEXT` | 可 | ワークスペース用の `workspace_id` は文字列・必須。個人用の定義に属性なし | ワークスペース ID は文字列のまま保持。個人用は NULL |
-| `folder_id` | `TEXT` | 可 | ワークスペース用の `folder_id` は必須の文字列または `null`。個人用の定義に属性なし | フォルダー ID は文字列のまま保持。ワークスペース直下の `null` と個人用は NULL |
+| `folder_id` | `TEXT` | 可 | ワークスペース用の `folder_id` は必須の文字列または `null`。個人用の定義に属性なし | フォルダー ID は文字列のまま保持。ワークスペース直下の `null` と個人用は NULL。個人用は属性の欠損だけを受理し、`null` を含めて属性があれば変換エラーとする（2026-12-15 追記、Phase 4 の B4-2） |
 | `child_order` | `INTEGER` | 不可 | `child_order`、整数・必須 | 32 bit 符号付き整数の範囲を検証して保持 |
 | `default_order` | `INTEGER` | 不可 | `default_order`、整数・必須 | 32 bit 符号付き整数の範囲を検証して保持 |
 | `order_key` | `TEXT` | 可 | `order_key`、必須の文字列または `null` | 文字列をそのまま保持。明示的な `null` は SQL NULL |
@@ -128,7 +130,7 @@ IE が定義する日時カラムは、タイムゾーンなしを `TIMESTAMP(6)
 | `due_kind` | `TEXT` | 可 | `due.date` の文字列形式と `due.timezone`。公式 Due ガイド | Date、Floating、Fixed を識別 |
 | `due_date` | `DATE` | 可 | Date の `due.date` は `YYYY-MM-DD` | `NaiveDate`。Date でのみ非 NULL |
 | `due_local_datetime` | `TIMESTAMP(6)` | 可 | Floating の `due.date` は `YYYY-MM-DDTHH:MM:SS` 形式。小数秒の例あり、オフセットなし | `NaiveDateTime`。Floating でのみ非 NULL |
-| `due_datetime` | `TIMESTAMPTZ(6)` | 可 | Fixed の `due.date` は UTC の RFC 3339 文字列。末尾 `Z`、小数秒の例あり | `DateTime<Utc>`。Fixed でのみ非 NULL |
+| `due_datetime` | `TIMESTAMPTZ(6)` | 可 | Fixed の `due.date` は UTC の RFC 3339 文字列。末尾 `Z`、小数秒の例あり | `DateTime<Utc>`。Fixed でのみ非 NULL。応答の `due.date` は、日付と時刻の区切りが大文字の `T`、末尾が大文字の `Z` の形式だけを受理し、小文字の `t`・空白・小文字の `z`・数値のオフセットは変換エラーとする（2026-12-15 追記、Phase 4 の B4-1） |
 | `due_timezone` | `TEXT` | 可 | 公式ガイドは Date・Floating で `null`、Fixed でゾーン名の文字列。GET の Date の例は属性を省略 | Fixed は空でないゾーン名を必須とし、元の値を保持。Date・Floating は SQL NULL |
 | `due_is_recurring` | `BOOLEAN` | 可 | `due.is_recurring` は公式ガイドの例で真偽値、SDK では必須・非 NULL | Due があれば真偽値を必須とし、そのまま保持 |
 | `due_string` | `TEXT` | 可 | `due.string` は公式ガイドの例で文字列、SDK では必須・非 NULL | Due があれば文字列を必須とし、元の値を保持 |
@@ -414,6 +416,7 @@ fmt、Clippy、CI と上記の必要な検証を完了し、独立レビュー�
 ## 残存する制約と未確認事項
 
 - 公開資料のみでは、対象 GET の個人用 `inbox_project` が実際に欠損する条件や、数値の `workspace_id`・`folder_id` が出現するかを確認できていない。IE の受理・保存契約は [Todoist Projects](#todoist-projects) に従う。
+- 2026-12-15 追記: 個人用 Project の応答に `folder_id` が現れないこと（B4-2。現れれば変換エラー）と、Fixed の `due.date` が大文字の `T`・`Z` で書かれること（B4-1）は、公開資料の定義と例に基づく。実際の Todoist の応答との整合は Phase 8 で確認する。
 - Due の実応答における `is_recurring`、`string`、`lang` の欠損・NULL 条件、Floating の `timezone` の省略、Fixed の `timezone` の欠損・NULL、`date` と別の `datetime` キーや `Z` 以外のオフセットの出現、Deadline の `lang` の省略・NULL 条件は未確認。公式の GET 定義にない日時表現とゾーン名の許容範囲は Phase 4 の Provider 設計で扱う。
 - Projects の順序整数や Duration の量の上限、旧順序整数の提供期限は公開資料から確認できていない。保存時には `INTEGER` の範囲を検証する。
 - SQLx の具体的な API、障害注入方法、依存ライブラリのバージョンや feature、SQL ファイルと Rust のシグネチャ・エラー定義は実装時に確認した。COMMIT の判定方法と Migration の時間制限は R1 で、同期レプリケーションの事前拒否、COMMIT 後の状態照会、ファイルごとの履歴検査、Repository の状態照会の期限と接続の処分、Migration ロックの識別は R2 で本書に定めた。結果は [Phase 2 の開発・検証記録](phase-2-record.md#実装設計判断) に記録する。取得中断・リソース置換の COMMIT 成否不明時の復旧、取得結果の順序制御は Phase 6 の設計事項とする。

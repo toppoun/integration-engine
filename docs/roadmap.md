@@ -8,7 +8,7 @@
 | 1 | バックエンド基盤 | Completed。ユーザー完了承認済み |
 | 2 | データ永続化 | Completed。ユーザー完了承認済み。PR #4 で `main` にマージ済み |
 | 3 | API 認証・認可基盤 | Completed。2026-12-10 にユーザー完了承認済み。PR #5 で `main` にマージ済み（マージコミット `ccebd980d00fcdca6e02f917a42025be245b5faa`、2026-12-10） |
-| 4 | HTTP 通信基盤・Todoist Provider | [詳細仕様](phase-4.md) は Approved（2026-12-11、P-15）。Phase 4A は Completed（2026-12-13 にユーザーが最終承認）。4B〜4D は未着手。[記録](phase-4-record.md) · [事前調査](phase-4-research.md) |
+| 4 | HTTP 通信基盤・Todoist Provider | [詳細仕様](phase-4.md) は Approved（2026-12-11、P-15）。Phase 4A は Completed（2026-12-13 にユーザーが最終承認）。Phase 4B は 2026-12-15 に実装開始を承認され、実装とローカル検証を終えた。同日承認された追加判断 B4-1〜B4-4 を反映して再検証し、独立レビュー R1（READY、Low 3 件）の指摘に対応して再検証し、R2 の前に文書を最終修正した。独立再レビュー R2（READY、Low 2 件）の指摘に対応して再検証した（未コミット。差分に限った独立の最終確認・3 OS の CI・最終承認は未実施で、Completed ではない）。serde 1.0.229 の yanked への対応は、4B の完了後・4C の開始前に独立した依存関係の保守として行う。4C・4D は未着手。[記録](phase-4-record.md) · [事前調査](phase-4-research.md) |
 | 5 | OAuth・接続管理 | 計画 |
 | 6 | Refresh 処理 | 計画 |
 | 7 | データ参照 API・CLI | 計画 |

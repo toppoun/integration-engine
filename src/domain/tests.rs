@@ -794,3 +794,138 @@ fn api_key_times_stay_within_the_years_rfc3339_shows() {
     assert_eq!(time::check_utc("due", year_10000), Ok(year_10000));
     assert_eq!(time::check_utc("due", year_minus_1), Ok(year_minus_1));
 }
+
+/// Phase 4B: a date is exactly `YYYY-MM-DD`. The form is checked before chrono, which would
+/// also read a sign or a longer year, and chrono rejects dates the calendar does not have.
+#[test]
+fn dates_are_read_only_in_the_form_yyyy_mm_dd() {
+    let parse = |text| time::parse_date("deadline.date", text);
+    for (text, expected) in [
+        ("2026-12-15", date(2026, 12, 15)),
+        ("2024-02-29", date(2024, 2, 29)),
+        // The whole range of the form; it lies within PostgreSQL's `DATE`.
+        ("0000-01-01", date(0, 1, 1)),
+        ("9999-12-31", date(9999, 12, 31)),
+    ] {
+        assert_eq!(parse(text), Ok(expected), "{text}");
+    }
+    for text in [
+        "",
+        "2026-12-1",
+        "2026-1-15",
+        "26-12-15",
+        "+2026-12-15",
+        "-2026-12-15",
+        "02026-12-15",
+        "2026/12/15",
+        "20261215",
+        " 2026-12-15",
+        "2026-12-15 ",
+        "2026-12-15Z",
+        "2026-12-15T00:00:00",
+        "2026-1a-15",
+        "\u{ff12}026-12-15",
+        // The form is right, the date is not.
+        "2026-13-01",
+        "2026-00-10",
+        "2026-12-32",
+        "2026-12-00",
+        "2025-02-29",
+    ] {
+        assert_eq!(
+            parse(text),
+            Err(DomainError::Date("deadline.date")),
+            "{text}"
+        );
+    }
+}
+
+/// Phase 4B: a Floating due date is `YYYY-MM-DDThh:mm:ss` and an optional fraction of one to
+/// nine digits, with no offset. It must be exact to the microsecond, as in
+/// `rfc3339_input_must_be_exact_to_the_microsecond`, and is never rounded.
+#[test]
+fn local_date_times_are_exact_and_have_no_offset() {
+    let parse = |text| time::parse_local_datetime("due.date", text);
+    for (text, expected) in [
+        ("2026-12-15T10:30:00", "2026-12-15T10:30:00"),
+        ("2026-12-15T10:30:00.1", "2026-12-15T10:30:00.1"),
+        ("2026-12-15T10:30:00.12", "2026-12-15T10:30:00.12"),
+        ("2026-12-15T10:30:00.123", "2026-12-15T10:30:00.123"),
+        ("2026-12-15T10:30:00.1234", "2026-12-15T10:30:00.1234"),
+        ("2026-12-15T10:30:00.12345", "2026-12-15T10:30:00.12345"),
+        ("2026-12-15T10:30:00.123456", "2026-12-15T10:30:00.123456"),
+        // Digits below a microsecond are exact when they are zero.
+        ("2026-12-15T10:30:00.1234560", "2026-12-15T10:30:00.123456"),
+        ("2026-12-15T10:30:00.12345600", "2026-12-15T10:30:00.123456"),
+        (
+            "2026-12-15T10:30:00.123456000",
+            "2026-12-15T10:30:00.123456",
+        ),
+        ("2026-12-15T10:30:00.000000000", "2026-12-15T10:30:00"),
+        // The range of the form.
+        ("0000-01-01T00:00:00", "0000-01-01T00:00:00"),
+        ("9999-12-31T23:59:59.999999", "9999-12-31T23:59:59.999999"),
+    ] {
+        assert_eq!(parse(text), Ok(local(expected)), "{text}");
+    }
+    for text in [
+        "2026-12-15T10:30:00.1234567",
+        "2026-12-15T10:30:00.12345678",
+        "2026-12-15T10:30:00.123456789",
+        "2026-12-15T10:30:00.000000001",
+    ] {
+        assert_eq!(
+            parse(text),
+            Err(DomainError::SubMicrosecond("due.date")),
+            "{text}"
+        );
+    }
+    // chrono would drop the digits after the ninth, so ten or more are refused before it.
+    for text in [
+        "2026-12-15T10:30:00.1234560000",
+        "2026-12-15T10:30:00.0000000000",
+        "2026-12-15T10:30:00.123456789123",
+    ] {
+        assert_eq!(
+            parse(text),
+            Err(DomainError::FractionDigits("due.date")),
+            "{text}"
+        );
+    }
+    for text in ["2016-12-31T23:59:60", "2016-12-31T23:59:60.5"] {
+        assert_eq!(
+            parse(text),
+            Err(DomainError::LeapSecond("due.date")),
+            "{text}"
+        );
+    }
+    for text in [
+        "",
+        "2026-12-15",
+        "2026-12-15T10:30",
+        "2026-12-15T10:30:0",
+        "2026-12-15t10:30:00",
+        "2026-12-15 10:30:00",
+        "2026-12-15T10:30:00Z",
+        "2026-12-15T10:30:00z",
+        "2026-12-15T10:30:00+09:00",
+        "2026-12-15T10:30:00+00:00",
+        "2026-12-15T10:30:00.123Z",
+        "2026-12-15T10:30:00.",
+        "2026-12-15T10:30:00.12a",
+        "2026-12-15T10:30:00,5",
+        "2026-12-15T10:30:00 ",
+        "+2026-12-15T10:30:00",
+        "2026-12-15T1:30:00",
+        "2026-12-15T24:00:00",
+        "2026-12-15T10:60:00",
+        "2026-12-15T10:30:61",
+        "2026-02-30T10:30:00",
+    ] {
+        assert_eq!(
+            parse(text),
+            Err(DomainError::LocalDateTime("due.date")),
+            "{text}"
+        );
+    }
+}

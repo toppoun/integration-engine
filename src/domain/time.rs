@@ -109,3 +109,65 @@ pub fn parse_rfc3339_utc(field: &'static str, text: &str) -> Result<DateTime<Utc
         .to_utc();
     check_utc(field, value)
 }
+
+/// Parses a calendar date from outside IE, written exactly as `YYYY-MM-DD`, that `DATE` stores.
+///
+/// The form is checked byte by byte before chrono sees the text, since chrono's `%Y` would
+/// also read a sign or more than four digits. The result must pass [`check_date`].
+pub fn parse_date(field: &'static str, text: &str) -> Result<NaiveDate, DomainError> {
+    if !is_date(text.as_bytes()) {
+        return Err(DomainError::Date(field));
+    }
+    let value =
+        NaiveDate::parse_from_str(text, "%Y-%m-%d").map_err(|_| DomainError::Date(field))?;
+    check_date(field, value)
+}
+
+/// Parses a local date and time from outside IE that `TIMESTAMP(6)` stores exactly. The text
+/// is `YYYY-MM-DDThh:mm:ss` with an upper-case `T`, then optionally `.` and one to nine
+/// fraction digits, and nothing else: no offset and no `Z`.
+///
+/// The form is checked byte by byte before chrono sees the text, and a fraction of more than
+/// nine digits is rejected there, since chrono would drop the extra digits. The result must
+/// pass [`check_local`]: no sub-microsecond part and no leap second.
+pub fn parse_local_datetime(field: &'static str, text: &str) -> Result<NaiveDateTime, DomainError> {
+    let Some((head, fraction)) = text.as_bytes().split_at_checked(19) else {
+        return Err(DomainError::LocalDateTime(field));
+    };
+    let (date, time) = head.split_at(10);
+    if !is_date(date) || !is_time(time) {
+        return Err(DomainError::LocalDateTime(field));
+    }
+    match fraction {
+        [] => {}
+        [b'.', digits @ ..] if !digits.is_empty() && digits.iter().all(u8::is_ascii_digit) => {
+            if digits.len() > MAX_FRACTION_DIGITS {
+                return Err(DomainError::FractionDigits(field));
+            }
+        }
+        _ => return Err(DomainError::LocalDateTime(field)),
+    }
+    let value = NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
+        .map_err(|_| DomainError::LocalDateTime(field))?;
+    check_local(field, value)
+}
+
+/// `YYYY-MM-DD`: four, two and two ASCII digits joined by `-`.
+fn is_date(bytes: &[u8]) -> bool {
+    match bytes {
+        [y0, y1, y2, y3, b'-', m0, m1, b'-', d0, d1] => [y0, y1, y2, y3, m0, m1, d0, d1]
+            .into_iter()
+            .all(u8::is_ascii_digit),
+        _ => false,
+    }
+}
+
+/// `Thh:mm:ss`: the separator and three pairs of ASCII digits joined by `:`.
+fn is_time(bytes: &[u8]) -> bool {
+    match bytes {
+        [b'T', h0, h1, b':', m0, m1, b':', s0, s1] => {
+            [h0, h1, m0, m1, s0, s1].into_iter().all(u8::is_ascii_digit)
+        }
+        _ => false,
+    }
+}

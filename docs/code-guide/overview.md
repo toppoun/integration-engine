@@ -2,7 +2,7 @@
 
 [参照コミットとガイド一覧](README.md) · [`main.rs`](../../src/main.rs) · [`lib.rs`](../../src/lib.rs)
 
-`ie` バイナリはコマンドの実行環境を組み立てる。ライブラリは受信 HTTP、設定、永続化、認証と外向き HTTP の部品を提供する。どの部品が動くかは、バイナリの `run` と [`api::router`](../../src/api/mod.rs) で確認できる。
+`ie` バイナリはコマンドの実行環境を組み立てる。ライブラリは受信 HTTP、設定、永続化、認証と外向き HTTP、Todoist の応答のデコード・変換の部品を提供する。どの部品が動くかは、バイナリの `run` と [`api::router`](../../src/api/mod.rs) で確認できる。
 
 ## モジュール依存図
 
@@ -27,7 +27,9 @@ flowchart TD
     config -->|MaxConcurrentRequests の型と検証| transport["transport · crate 内の外向き GET"]
     transport -->|ConnectionId| domain
     transport -->|外部トークンを借用| security
+    providers["providers · crate 内の Todoist のデコード・変換"] -->|生成関数・日時の解析・DomainError| domain
     lib["src/lib.rs"] -.->|crate 内に公開| transport
+    lib -.->|crate 内に公開| providers
 ```
 
 ### 実行時の所有と寿命
@@ -56,6 +58,7 @@ flowchart LR
 2. [`api/mod.rs`](../../src/api/mod.rs) の `serve` → `router` で受信 HTTP の配線を確認する。DB を呼ぶ `/ready` から永続化への境界が見える。
 3. [`main.rs`](../../src/main.rs) の `run_api_key` → [`cli/api_key.rs`](../../src/cli/api_key.rs) の `run` で、実運用から `PostgresStore` と `security` が使われる経路を読む。
 4. [`lib.rs`](../../src/lib.rs) で Transport の公開範囲、[`config/mod.rs`](../../src/config/mod.rs) で同時通信数の検証を読む。外向き通信は [Transport](transport.md) の `HttpClient::get` へ直接進む。
+5. Todoist の応答の本文から Domain 値までは、[Todoist Provider](todoist-provider.md) の `decode::tasks` → `convert::tasks` を読む。Transport との接続（`TodoistClient`）は Phase 4C で、参照時点の `providers` は Transport を使わない。
 
 ## コマンド入口の呼び出し図
 
